@@ -720,19 +720,43 @@ let pond;
  const [cx,cz]=P('boat');pond={x:cx,z:cz,r:7.4};
  const water=add(new THREE.CircleGeometry(7.4,48),new THREE.MeshStandardMaterial({color:C.water,roughness:.25,metalness:.1}),cx,.04,cz);water.rotation.x=-Math.PI/2;water.castShadow=false;
  const rim=add(new THREE.TorusGeometry(7.5,.22,6,60),M(C.white),cx,.05,cz);rim.rotation.x=Math.PI/2;
+ const red=M(C.red,{flatShading:false,roughness:.55}),blk=M(0x161616,{flatShading:false,roughness:.6}),st=M(C.steel,{metalness:.6,roughness:.3,flatShading:false});
  const boat=G();scene.add(boat);const hull=G();boat.add(hull);
- const sh=new THREE.Shape();sh.moveTo(0,-1.7);sh.lineTo(.95,-.5);sh.lineTo(.95,1.45);sh.lineTo(-.95,1.45);sh.lineTo(-.95,-.5);sh.closePath();
- const hg=new THREE.ExtrudeGeometry(sh,{depth:.45,bevelEnabled:false});hg.rotateX(-Math.PI/2);
- add(hg,M(C.ink),0,.05,0,hull);add(box(1.2,.08,1.1),M(C.red),0,.54,.15,hull);
- {const bs=new THREE.Shape();bs.moveTo(0,-1.74);bs.lineTo(.99,-.5);bs.lineTo(-.99,-.5);bs.closePath();const bg2=new THREE.ExtrudeGeometry(bs,{depth:.49,bevelEnabled:false});bg2.rotateX(-Math.PI/2);add(bg2,M(C.red),0,.04,0,hull)}
- add(box(.45,1.25,.5),M(C.red),0,1.05,-.95,hull);
- add(cyl(.22,.22,.5,10).rotateX(Math.PI/2),M(C.copper,{metalness:.4,roughness:.4}),0,1.75,-.85,hull);
- const prop=G();prop.position.set(0,1.75,-.55);hull.add(prop);for(let k=0;k<3;k++){const bl=G();bl.rotation.z=k*2.094;prop.add(bl);add(box(.22,.82,.04),M(C.water,{transparent:true,opacity:.85,roughness:.3}),0,.42,0,bl)}
- const rud=add(box(.1,1.35,1.0),M(C.red),0,1.55,-1.4,hull);
- const rip=[];for(let i=0;i<10;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.4,.55,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));m.rotation.x=-Math.PI/2;scene.add(m);rip.push({m,l:0})}
- let ri=0,rt=0;
- updaters.push((t,dt)=>{const a=t*.7*SPD;boat.position.set(cx+Math.cos(a)*4.2,.03+Math.sin(t*3)*.04,cz+Math.sin(a)*4.2);boat.rotation.y=-a;hull.rotation.z=-.12;prop.rotation.z=t*40*SPD;rud.rotation.y=.12;
-  rt-=dt;if(rt<0){rt=.22;const r=rip[ri++%rip.length];r.l=1;r.m.position.set(boat.position.x,.06,boat.position.z)}
+ // black box hull with the rounded red bow (bow points +z)
+ const ext=(pts,d)=>{const sh=new THREE.Shape();pts.forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:2});g.rotateX(-Math.PI/2);return g};
+ add(ext([[0,-2.15],[.88,-.85],[.88,1.82],[-.88,1.82],[-.88,-.85]],.45),blk,0,.08,0,hull);
+ add(ext([[0,-2.2],[.92,-.85],[-.92,-.85]],.49),red,0,.07,0,hull);
+ add(rbox(1.2,.07,1.05,.22,.025),red,0,.6,.45,hull);
+ // red motor pylon on its screwed footplate, copper outrunner, blue 3-blade prop facing the bow
+ add(rbox(1.0,.07,.85,.12,.02),red,0,.6,-.75,hull);for(const[x,z]of[[-.38,-.42],[.38,-.42],[-.38,-1.08],[.38,-1.08]])add(cyl(.05,.05,.04,8),st,x,.65,z,hull);
+ add(rbox(.5,.95,.6,.14,.06),red,0,1.1,-.8,hull);
+ add(cyl(.34,.34,.62,24).rotateX(Math.PI/2),red,0,1.62,-.78,hull);add(rbox(.4,.28,.42,.08,.04),blk,0,1.98,-.92,hull);
+ add(cyl(.24,.24,.36,20).rotateX(Math.PI/2),M(C.copper,{metalness:.55,roughness:.35,flatShading:false}),0,1.62,-.32,hull);
+ add(cyl(.25,.25,.06,20).rotateX(Math.PI/2),M(0x8a5a2a,{metalness:.5,flatShading:false}),0,1.62,-.18,hull);
+ const prop=G();prop.position.set(0,1.62,-.04);hull.add(prop);add(new THREE.ConeGeometry(.09,.24,12).rotateX(Math.PI/2),st,0,0,.08,prop);
+ const pm=M(0x6fc3ff,{transparent:true,opacity:.75,roughness:.2,flatShading:false});
+ for(let k=0;k<3;k++){const bl=G();bl.rotation.z=k*2.094;prop.add(bl);const b=add(new THREE.SphereGeometry(.5,14,8).scale(.26,1,.05),pm,0,.48,0,bl);b.rotation.y=.35;b.castShadow=false}
+ // big rounded red rudder at the stern, hinged at its leading edge
+ const rud=G();rud.position.set(0,0,-1.25);hull.add(rud);
+ const rg=rbox(1.45,.1,1.1,.3,.03).clone().rotateZ(Math.PI/2);add(rg,red,0,1.45,-.55,rud);
+ add(box(.12,.3,.3),blk,0,.72,-.2,rud);
+ // ExpressLRS receiver whip
+ const ant=G();ant.position.set(-.6,.62,-1.6);hull.add(ant);add(cyl(.02,.02,1,6),M(C.ink),0,.5,0,ant);add(cyl(.045,.045,.14,8),blk,0,1.02,0,ant);
+ const rip=[];for(let i=0;i<12;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.4,.55,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));m.rotation.x=-Math.PI/2;scene.add(m);rip.push({m,l:0})}
+ // self-driving: cruises a loop, does happy doughnuts and splashes when the rover pulls up to the pond
+ let ri=0,rt=0,px=cx+4.2,pz=cz,h=0,v=3,turn=0,nk=0,bank=0,pitch=0,pa=0;
+ updaters.push((t,dt)=>{const near=started&&roverD(cx,cz)<pond.r+4.5;nk+=((near?1:0)-nk)*Math.min(1,dt*2);
+  const dc=Math.hypot(px-cx,pz-cz),orb=4.2-nk*1.8,phi=Math.atan2(pz-cz,px-cx)+.7+nk*.5,tx=cx+Math.cos(phi)*orb,tz=cz+Math.sin(phi)*orb;
+  const want=Math.max(-2.2,Math.min(2.2,angW(Math.atan2(tx-px,tz-pz)-h)*2.5));
+  turn+=(want-turn)*Math.min(1,dt*3);const vs=(3+nk*2.5)*SPD;v+=(vs-v)*Math.min(1,dt*1.5);
+  h+=turn*dt*SPD;px+=Math.sin(h)*v*dt;pz+=Math.cos(h)*v*dt;{const d2=Math.hypot(px-cx,pz-cz);if(d2>6){px=cx+(px-cx)/d2*6;pz=cz+(pz-cz)/d2*6}}
+  boat.position.set(px,.03+Math.sin(t*3)*.04,pz);boat.rotation.y=h;
+  bank+=((-turn*v*.035)-bank)*Math.min(1,dt*4);pitch+=((-.02-v*.007)-pitch)*Math.min(1,dt*3);
+  hull.rotation.z=bank;hull.rotation.x=pitch+Math.sin(t*5)*.012;hull.position.y=Math.sin(t*3.3)*.03;
+  pa+=dt*(30+nk*25)*SPD;prop.rotation.z=pa;rud.rotation.y=-turn*.28;
+  ant.rotation.x=-.25-v*.04+Math.sin(t*9)*.08;ant.rotation.z=Math.sin(t*6.5)*.08-bank;
+  rt-=dt;if(rt<0){rt=.22-nk*.08;const r=rip[ri++%rip.length];r.l=1;r.m.position.set(px-Math.sin(h)*1.8,.06,pz-Math.cos(h)*1.8)}
+  if(nk>.4&&!reduce&&Math.random()<dt*20){const sd=Math.random()<.5?-1:1;puff(px-Math.sin(h)*1.6+Math.cos(h)*sd*.9,.3,pz-Math.cos(h)*1.6-Math.sin(h)*sd*.9,0xdff3ff)}
   for(const r of rip){if(r.l>0){r.l-=dt*.7;r.m.scale.setScalar(1+(1-r.l)*3);r.m.material.opacity=Math.max(0,r.l*.6)}}});
 }
 
