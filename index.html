@@ -939,14 +939,32 @@ function gear(z,m,h,internal,outer){
  const [cx,cz]=P('line');const a=4;
  const mt=tex(1024,640,(g,W,H)=>{g.fillStyle='#ffffff';g.fillRect(0,0,W,H);g.strokeStyle='#15171c';g.lineWidth=18;g.lineCap='round';g.beginPath();for(let i=0;i<=400;i++){const t=i/400*Math.PI*2,d=1+Math.sin(t)**2,x=a*Math.cos(t)/d,z=a*Math.sin(t)*Math.cos(t)/d;const px=W/2+x/5.2*W/2,pz=H/2+z/3.2*H/2;i?g.lineTo(px,pz):g.moveTo(px,pz)}g.stroke()});
  const mat=add(box(10.4,.1,6.4),[M(C.white),M(C.white),new THREE.MeshStandardMaterial({map:mt,roughness:.9}),M(C.white),M(C.white),M(C.white)],cx,.05,cz);
- const bot=G();scene.add(bot);add(box(.8,.3,1),M(C.red),0,.35,0,bot);add(box(.9,.1,.2),M(0x1d3a8a),0,.22,.55,bot);
- for(const s of[-1,1])add(cyl(.22,.22,.14,12).rotateZ(Math.PI/2),M(C.ink),s*.5,.25,-.15,bot);
- add(new THREE.SphereGeometry(.08,8,6),M(C.red,{emissive:C.red,emissiveIntensity:.8}),0,.55,-.3,bot);
+ // the real bot: red chassis + bat-wing front plate, blue IR array, red driver, rainbow ribbon, grey gearmotors
+ const bot=G();scene.add(bot);const b=G();b.position.y=.1;bot.add(b);
+ const red=M(C.red,{flatShading:false,roughness:.55}),bl=M(0x1d4f8a,{flatShading:false,roughness:.5});
+ add(rbox(.8,.14,1.0,.12,.04),red,0,.3,-.1,b);
+ const wing=new THREE.Shape();wing.moveTo(-.38,0);wing.lineTo(-.75,-.42);wing.lineTo(-.52,-.62);wing.lineTo(0,-.5);wing.lineTo(.52,-.62);wing.lineTo(.75,-.42);wing.lineTo(.38,0);wing.closePath();
+ const wg=new THREE.ExtrudeGeometry(wing,{depth:.06,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:1});wg.rotateX(-Math.PI/2);add(wg,red,0,.2,.35,b);
+ add(rbox(1.3,.05,.26,.04,.012),bl,0,.32,.93,b);
+ const sens=[];for(let i=0;i<8;i++){const x=(i-3.5)*.15;add(cyl(.035,.035,.05,8),M(0xf2f2f2),x,.36,.9,b);sens.push(add(new THREE.SphereGeometry(.03,8,6),new THREE.MeshBasicMaterial({color:0x3a1010}),x,.36,1.01,b))}
+ add(rbox(.42,.08,.42,.05,.02),red,0,.42,0,b);add(rbox(.16,.14,.18,.03,.02),M(C.ink),.06,.53,0,b);add(rbox(.2,.05,.45,.03,.012),M(0x1d3a8a),-.22,.4,-.4,b);
+ const RB=[0xe63b2e,0xff8a2a,0xffc928,0x4cb35a,0x2f6bff,0x8a4bd8];RB.forEach((c,i)=>{const x=(i-2.5)*.035;const cv=new THREE.CatmullRomCurve3([new THREE.Vector3(x,.36,.88),new THREE.Vector3(x,.75,.5),new THREE.Vector3(x,.7,.05),new THREE.Vector3(x,.48,-.1)]);add(new THREE.TubeGeometry(cv,12,.016,4),M(c,{flatShading:false}),0,0,0,b).castShadow=false});
+ const wh=[];for(const s of[-1,1]){add(cyl(.09,.09,.32,10).rotateZ(Math.PI/2),M(0xa9adb3,{metalness:.4,flatShading:false}),s*.28,.22,-.25,b);const w=G();w.position.set(s*.52,.22,-.25);b.add(w);add(cyl(.22,.22,.14,16).rotateZ(Math.PI/2),M(C.ink,{flatShading:false}),0,0,0,w);add(cyl(.09,.09,.15,10).rotateZ(Math.PI/2),red,0,0,0,w);wh.push(w)}
+ add(new THREE.SphereGeometry(.06,8,6),M(C.steel),0,.13,.6,b);
  const f=t=>{const d=1+Math.sin(t)**2;return[a*Math.cos(t)/d,a*Math.sin(t)*Math.cos(t)/d]};
- updaters.push(t=>{const u=t*.55*SPD,[x,z]=f(u),[x2,z2]=f(u+.01);bot.position.set(cx+x,.1,cz+z);bot.rotation.y=Math.atan2(x2-x,z2-z)});
- // trophy
+ // trophy for 1st at Apogee’26
  const tp=[];for(let i=0;i<=12;i++){const y=i/12;tp.push(new THREE.Vector2(y<.15?.5:y<.5?.12:.12+Math.pow((y-.5)/.5,.6)*.55,y*1.8))}
- add(box(1.2,.8,1.2),M(C.ink),cx+6.6,.4,cz-1.5);add(new THREE.LatheGeometry(tp,18),M(C.yellow,{metalness:.5,roughness:.3,flatShading:false}),cx+6.6,.8,cz-1.5);col(cx+6.6,cz-1.5,1.1);
+ add(rbox(1.2,.8,1.2,.15,.05),M(C.ink),cx+6.6,.4,cz-1.5);const cup=add(new THREE.LatheGeometry(tp,24),M(C.yellow,{metalness:.5,roughness:.3,flatShading:false}),cx+6.6,.8,cz-1.5);col(cx+6.6,cz-1.5,1.1);
+ for(const s of[-1,1])add(new THREE.TorusGeometry(.22,.05,8,16,Math.PI),M(C.yellow,{metalness:.5,roughness:.3,flatShading:false}),s*.62,1.85,0,cup).rotation.z=s*Math.PI/2;
+ // follows the line with a small PID weave; race mode when the rover visits
+ let u=0,nk=0,st=0;
+ updaters.push((t,dt)=>{const near=started&&roverD(cx,cz)<10;nk+=((near?1:0)-nk)*Math.min(1,dt*2);
+  u+=dt*(.55+nk*.55)*SPD;const[x,z]=f(u),[x2,z2]=f(u+.01),hd=Math.atan2(x2-x,z2-z);
+  const off=Math.sin(u*11)*.1*(1-nk*.5),doff=Math.cos(u*11);
+  bot.position.set(cx+x+Math.cos(hd)*off,.1,cz+z-Math.sin(hd)*off);bot.rotation.y=hd-doff*.12;b.rotation.z=-doff*.04;
+  wh.forEach(w=>w.rotation.x+=dt*(8+nk*8)*SPD);
+  const c=3.5-off/.15;sens.forEach((m,i)=>m.material.color.setHex(Math.abs(i-c)<1.1?0xff3030:0x3a1010));
+  cup.rotation.y+=dt*(.3+nk*2);st-=dt;if(near&&st<0){st=.5;heart(cx+6.6+(Math.random()-.5),3,cz-1.5,0xffc928)}});
 }
 
 /* gyanbox */
