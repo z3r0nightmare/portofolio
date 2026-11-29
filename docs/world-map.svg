@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="Inter, Arial, sans-serif">
+  <title>Pocket Planet region map: northern and southern hemispheres</title>
+  <rect width="720" height="420" fill="#f3f3f0"/>
+  <text x="180" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#161616">North hemisphere (from above)</text>
+  <text x="540" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#161616">South hemisphere (x-ray, same orientation)</text>
+
+  <!-- discs -->
+  <circle cx="180" cy="200" r="150" fill="#f9f9f7" stroke="#d6d6d0" stroke-width="2"/>
+  <circle cx="540" cy="200" r="150" fill="#f9f9f7" stroke="#d6d6d0" stroke-width="2"/>
+  <!-- latitude guides -->
+  <circle cx="180" cy="200" r="83.3" fill="none" stroke="#bdbdb8" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <circle cx="540" cy="200" r="116.7" fill="none" stroke="#e2e2dd" stroke-width="1" stroke-dasharray="4 4"/>
+  <!-- north spokes: hub to north ring (travel-move roads) -->
+  <g stroke="#bdbdb8" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round">
+    <path d="M180 200 V116.7"/><path d="M180 200 H263.3"/><path d="M180 200 V283.3"/><path d="M180 200 H96.7"/>
+  </g>
+  <!-- north ring regions out to equator (zig-zag connectors leave the disc) -->
+  <g stroke="#bdbdb8" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round">
+    <path d="M180 116.7 L286 94"/><path d="M180 116.7 L74 94"/>
+    <path d="M263.3 200 L286 94"/><path d="M263.3 200 L286 306"/>
+    <path d="M180 283.3 L286 306"/><path d="M180 283.3 L74 306"/>
+    <path d="M96.7 200 L74 306"/><path d="M96.7 200 L74 94"/>
+  </g>
+  <!-- south spokes: frontier to south ring -->
+  <g stroke="#bdbdb8" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round">
+    <path d="M540 200 L622.5 117.5"/><path d="M540 200 L622.5 282.5"/><path d="M540 200 L457.5 282.5"/><path d="M540 200 L457.5 117.5"/>
+  </g>
+
+  <!-- north regions -->
+  <g font-size="11" text-anchor="middle" fill="#161616">
+    <circle cx="180" cy="200" r="20" fill="#ffffff" stroke="#ffc928" stroke-width="3"/><text x="180" y="204" font-weight="700">Hub</text>
+    <circle cx="180" cy="116.7" r="22" fill="#ffffff" stroke="#e63b2e" stroke-width="3"/><text x="180" y="113" font-weight="700">Robot</text><text x="180" y="126" font-weight="700">Yard</text>
+    <circle cx="263.3" cy="200" r="22" fill="#ffffff" stroke="#2f6bff" stroke-width="3"/><text x="263.3" y="197" font-weight="700">Bench</text><text x="263.3" y="210" fill="#77777c">electronics</text>
+    <circle cx="180" cy="283.3" r="22" fill="#ffffff" stroke="#18b6a4" stroke-width="3"/><text x="180" y="287" font-weight="700">Lab</text>
+    <circle cx="96.7" cy="200" r="22" fill="#ffffff" stroke="#262b63" stroke-width="3"/><text x="96.7" y="197" font-weight="700">Career</text><text x="96.7" y="210" font-weight="700">Hall</text>
+  </g>
+  <!-- south regions -->
+  <g font-size="11" text-anchor="middle" fill="#161616">
+    <circle cx="540" cy="200" r="20" fill="#ffffff" stroke="#161616" stroke-width="3" stroke-dasharray="3 3"/><text x="540" y="197" font-weight="700">Frontier</text><text x="540" y="210" fill="#77777c">future</text>
+    <circle cx="622.5" cy="117.5" r="22" fill="#e6f4fd" stroke="#4fb6f0" stroke-width="3"/><text x="622.5" y="121" font-weight="700">Harbour</text>
+    <circle cx="622.5" cy="282.5" r="22" fill="#ffffff" stroke="#ff7a1a" stroke-width="3"/><text x="622.5" y="286" font-weight="700">Showtime</text>
+    <circle cx="457.5" cy="282.5" r="22" fill="#ffffff" stroke="#4cb35a" stroke-width="3"/><text x="457.5" y="286" font-weight="700">Park</text>
+    <circle cx="457.5" cy="117.5" r="22" fill="#ffffff" stroke="#d9773a" stroke-width="3"/><text x="457.5" y="121" font-weight="700">Post</text>
+  </g>
+
+  <!-- compass -->
+  <g font-size="10" fill="#77777c" text-anchor="middle">
+    <text x="180" y="44">lon 0° · ahead of the start</text>
+    <text x="345" y="204" text-anchor="start">90° E</text>
+    <text x="180" y="366">180°</text>
+    <text x="15" y="204" text-anchor="start">270°</text>
+    <text x="540" y="44">lon 0°</text>
+    <text x="705" y="204" text-anchor="end">90° E</text>
+  </g>
+  <text x="360" y="396" text-anchor="middle" font-size="11" fill="#77777c">Dotted lines are the roads (printed “travel moves”). Rim of each disc = equator. Regions on the south side sit at 20° S.</text>
+  <text x="360" y="412" text-anchor="middle" font-size="11" fill="#77777c">Zig-zag roads link each north region to its two southern neighbours across the equator.</text>
+</svg>
