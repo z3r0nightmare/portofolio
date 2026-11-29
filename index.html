@@ -53,6 +53,8 @@ kbd{font:600 12px/1 Inter,sans-serif;background:var(--chip);border:1px solid var
 #menu button{width:100%;justify-content:space-between;background:none;color:var(--ink);border-radius:12px;font-weight:500}
 #menu button:hover,#menu button.cur{background:var(--chip)}
 #menu small{color:var(--soft);font-weight:500;font-size:13px}
+#menu .mh{font:700 12px/1 Unbounded,sans-serif;letter-spacing:.02em;margin-top:6px}#menu .mh:first-child{margin-top:0}#menu .mh i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px;vertical-align:0}
+#region{top:20px;left:50%;transform:translateX(-50%);background:var(--card);backdrop-filter:blur(12px);color:var(--ink);font:600 13px/1 Inter,sans-serif;padding:9px 14px;border-radius:99px;box-shadow:0 6px 24px rgba(0,0,0,.08);opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}#region.on{opacity:1}
 /* card */
 #card{position:fixed;z-index:11;right:18px;top:76px;width:min(410px,calc(100% - 36px));max-height:calc(100% - 100px);overflow:auto;background:var(--card);backdrop-filter:blur(16px);border-radius:24px;padding:24px 24px 20px;box-shadow:0 24px 70px rgba(0,0,0,.16);transform:translateX(30px);opacity:0;pointer-events:none;transition:.35s cubic-bezier(.2,.8,.2,1)}
 #card.on{transform:none;opacity:1;pointer-events:auto}
@@ -105,6 +107,7 @@ footer{font-size:14px;color:var(--soft)}
  .more{display:inline-flex!important;background:var(--chip);color:var(--ink);min-height:40px;font-size:14px}
  body.cardon #joy{bottom:150px}body.cardon #stats{display:none}
  #menu{left:14px;right:14px;width:auto}
+ #region{top:64px}
  .hidesm{display:none}
 }
 #toast{position:fixed;z-index:15;left:50%;top:26%;transform:translate(-50%,-50%) scale(.7);font:700 clamp(44px,8vw,80px)/1 Unbounded,sans-serif;color:var(--accent);opacity:0;pointer-events:none;transition:.35s cubic-bezier(.2,1.6,.4,1)}#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -131,7 +134,7 @@ footer{font-size:14px;color:var(--soft)}
 </div>
 <nav id="menu" aria-label="Places"></nav>
 <aside id="card" aria-live="polite"></aside>
-<div id="stats" class="hud"><span id="odo">0.0 m driven</span><span id="cubes">0 / 14 calibration cubes knocked</span></div><div id="toast" aria-live="polite"></div>
+<div id="stats" class="hud"><span id="odo">0.0 m driven</span><span id="cubes">0 / 14 calibration cubes knocked</span></div><div id="toast" aria-live="polite"></div><div id="region" class="hud" aria-live="polite"></div>
 <div id="joy" aria-hidden="true"><i></i></div>
 
 <div id="page" aria-label="Portfolio page view"></div>
@@ -331,11 +334,9 @@ const PL=68;
 const gridDraw=(bg,minor,major)=>(g,W)=>{g.fillStyle=bg;g.fillRect(0,0,W,W);g.strokeStyle=minor;g.lineWidth=2;for(let i=0;i<=8;i++){g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64,W);g.moveTo(0,i*64);g.lineTo(W,i*64);g.stroke()}g.strokeStyle=major;g.lineWidth=4;g.strokeRect(0,0,W,W)};
 const gridT=tex(512,512,gridDraw('#fff','rgba(0,0,0,.045)','rgba(0,0,0,.09)'));
 const gridE=tex(512,512,gridDraw('#000','rgba(255,255,255,.35)','rgba(255,255,255,.8)'));gridE.wrapS=gridE.wrapT=THREE.RepeatWrapping;gridE.repeat.set(PL*2/8,PL*2/8);
-gridT.wrapS=gridT.wrapT=THREE.RepeatWrapping;gridT.repeat.set(PL*2/8,PL*2/8);
+gridT.wrapS=gridT.wrapT=THREE.RepeatWrapping;gridE.repeat.set(1,1);
+// station build plates (one grid disc per facet; UVs are scaled per disc so the grid stays 8 units)
 const groundMat=new THREE.MeshStandardMaterial({color:0xffffff,map:gridT,emissive:0xffffff,emissiveMap:gridE,emissiveIntensity:0,roughness:.95});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(PL*2,PL*2),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-const slab=add(box(PL*2+2,3,PL*2+2),new THREE.MeshStandardMaterial({color:0xe2e2dd,flatShading:true}),0,-1.52,0);slab.castShadow=false;
-for(const sx of[-1,1])for(const sz of[-1,1]){add(cyl(.9,.9,.3,6),M(C.steel,{metalness:.4,roughness:.4}),sx*(PL-2),.15,sz*(PL-2))}
 
 const LABELS=[];
 function paintLabel(L){const g=L.t.g,W=1024,H=256,ink=dark()?'#f2f2f2':'#161616';g.clearRect(0,0,W,H);g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';let fs=112;g.font=`700 ${fs}px Unbounded, Arial Black, sans-serif`;while(g.measureText(L.t1).width>W-40&&fs>40){fs-=4;g.font=`700 ${fs}px Unbounded, Arial Black, sans-serif`}g.fillText(L.t1,W/2,L.t2?100:128);if(L.t2){g.globalAlpha=1;g.fillStyle=dark()?'#9a9aa2':'#77777c';g.font='500 46px Inter, Arial, sans-serif';g.fillText(L.t2,W/2,208)}L.t.needsUpdate=true}
@@ -365,14 +366,51 @@ for(const[x,z]of[[-1.3,1.15],[1.3,1.15],[-1.3,-1.15],[1.3,-1.15]]){const p=G();p
 const head1=new THREE.SpotLight(0xfff3c4,0,32,.55,.6,1.2);head1.position.set(0,1.2,1.7);head1.target.position.set(0,0,10);car.add(head1,head1.target);
 
 const S={x:0,z:10,h:Math.PI,v:0,st:0,odo:0};
-function resetCar(){S.x=0;S.z=10;S.h=Math.PI;S.v=0}
+// on the planet: V.u = planet-local unit position, V.f = forward tangent, V.h = heading on screen,
+// V.ns = smoothed ground normal. S.x/S.z/S.h are the rover in the nearest station's flat chart.
+const V={u:new THREE.Vector3(0,1,0),f:new THREE.Vector3(0,0,-1),h:Math.PI,ns:new THREE.Vector3(0,1,0),ch:null};
+function resetCar(){const c=charts.start;V.u.copy(chartPt(c,0,10)).normalize();V.f.copy(c.F.Z).negate();V.f.addScaledVector(V.u,-V.f.dot(V.u)).normalize();V.h=Math.PI;S.v=0;const s=surf(V.u);V.ns.copy(s.f?s.f.n:V.u);auto=null}
 
 /* dust */
 const dust=[];for(let i=0;i<46;i++){const m=add(new THREE.IcosahedronGeometry(.22,0),new THREE.MeshStandardMaterial({color:0xe6e6e1,transparent:true,opacity:0,flatShading:true}));m.castShadow=false;m.visible=false;dust.push({m,life:0,vx:0,vy:0,vz:0})}
 let di=0;function puff(x,y,z,color){const d=dust[di++%dust.length];d.m.visible=true;d.m.material.color.setHex(color||0xffd9c7);d.m.position.set(x,y,z);d.life=1;d.vx=(Math.random()-.5)*1.2;d.vz=(Math.random()-.5)*1.2;d.vy=1+Math.random();d.m.scale.setScalar(.6+Math.random()*.6)}
 
+/* ---------- planet (see docs/world-design.md) ---------- */
+// Pocket Planet: the rover stays at the scene origin and the planet group moves under it.
+// Stations are still built in the old flat layout coords (z.pos). Each one gets a "chart":
+// a flat group placed on a facet sliced into the planet, so its meshes keep their flat coords.
+const RP=45,UP=new THREE.Vector3(0,1,0);
+const planet=G();scene.add(planet);
+// region layout: centre (lat, lon in degrees; lon 0 = ahead at the start, +lon = screen right),
+// station offsets [x, z] in the region frame (+z points back toward the Hub), landmark offset lm
+const REGIONS=[
+ {id:'hub',name:'Hub',lat:90,lon:0,c:C.yellow,lm:[-12,6],st:{start:[0,0]}},
+ {id:'yard',name:'Robot Yard',lat:35,lon:0,c:C.red,lm:[0,-2],st:{quad:[-12,10],arm:[12,10],line:[12,-14],door:[-12,-14]}},
+ {id:'bench',name:'Electronics Bench',lat:35,lon:90,c:C.blue,lm:[0,-2],st:{kbd:[-12,10],ditto:[12,10],gyan:[12,-14],wip:[-12,-14]}},
+ {id:'lab',name:'Lab',lat:35,lon:180,c:C.teal,lm:[0,-2],st:{qdd:[-12,10],bearing:[12,10],lab:[12,-14],vision:[-12,-14]}},
+ {id:'career',name:'Career Hall',lat:35,lon:270,c:C.navy,lm:[14,-2],st:{work:[0,10],wins:[0,-14]}},
+ {id:'harbour',name:'Harbour',lat:-20,lon:45,c:C.water,lm:[16,-6],st:{boat:[0,0]}},
+ {id:'show',name:'Showtime',lat:-20,lon:135,c:C.orange,lm:[-28,8],st:{square:[0,0],creator:[34,-12]}},
+ {id:'park',name:'Park',lat:-20,lon:225,c:C.green,lm:[15,6],st:{life:[0,0]}},
+ {id:'post',name:'Post',lat:-20,lon:315,c:C.copper,lm:[-9,-6],st:{contact:[0,0]}},
+ {id:'frontier',name:'Frontier',lat:-90,lon:0,c:C.ink,lm:[0,0],st:{}}
+];
+const ROADS=[['hub','yard'],['hub','bench'],['hub','lab'],['hub','career'],['yard','bench',1],['bench','lab',1],['lab','career',1],['career','yard',1],
+ ['yard','harbour'],['bench','harbour'],['bench','show'],['lab','show'],['lab','park'],['career','park'],['career','post'],['yard','post'],
+ ['frontier','harbour'],['frontier','show'],['frontier','park'],['frontier','post']];
+const geoVec=(lat,lon)=>{lat*=Math.PI/180;lon*=Math.PI/180;return new THREE.Vector3(Math.cos(lat)*Math.sin(lon),Math.sin(lat),-Math.cos(lat)*Math.cos(lon))};
+function frameAt(n){const Y=n.clone().normalize();const Zv=UP.clone().sub(Y.clone().multiplyScalar(Y.y));if(Zv.lengthSq()<1e-6)Zv.set(0,0,1);Zv.normalize();return{X:new THREE.Vector3().crossVectors(Y,Zv),Y,Z:Zv}}
+function expMap(n,F,ox,oz){const d=F.X.clone().multiplyScalar(ox).add(F.Z.clone().multiplyScalar(oz));const L=d.length();if(L<1e-6)return n.clone();return n.clone().applyAxisAngle(new THREE.Vector3().crossVectors(n,d).normalize(),L/RP)}
+const charts={};let CUR=null;
+function mkChart(id,px,pz){const anchor=G(),flat=G();anchor.add(flat);flat.position.set(-px,0,-pz);return charts[id]={id,px,pz,anchor,flat,pr:0}}
+Z.forEach(z=>mkChart(z.id,z.pos[0],z.pos[1]));
+// while a station block is being built, scene.add() (and add() without a parent) goes into its chart
+const sceneAdd=scene.add.bind(scene);
+scene.add=(...o)=>{if(CUR)CUR.flat.add(...o);else sceneAdd(...o);return scene};
+
 /* ---------- stations ---------- */
-const P=id=>Z.find(z=>z.id===id).pos;
+const P=id=>{CUR=charts[id];return Z.find(z=>z.id===id).pos};
+CUR=charts.start;
 
 /* spawn: calibration cubes */
 const cubes=[];
@@ -820,19 +858,82 @@ let mflag;
  updaters.push(t=>{env.position.y=4.7+Math.sin(t*2)*.18;env.rotation.y=t*.8});
 }
 
+/* ---------- planet placement ---------- */
+CUR=null;
+const ZR={};REGIONS.forEach(g=>{g.n=geoVec(g.lat,g.lon);g.F=frameAt(g.n);for(const id in g.st)ZR[id]=g});
+const moving=o=>o.position.x===0&&o.position.z===0; // groups an updater moves around (boat, bots…)
+// parts built far from their own station (e.g. the "Now building" billboard) get a small satellite chart
+const sats=[];
+for(const id of Object.keys(charts)){const ch=charts[id];for(const o of[...ch.flat.children]){if(moving(o)||Math.hypot(o.position.x-ch.px,o.position.z-ch.pz)<20)continue;
+ let host=null,bd=1e9;for(const z of Z){const d=Math.hypot(o.position.x-z.pos[0],o.position.z-z.pos[1]);if(d<bd){bd=d;host=z.id}}
+ const s=mkChart(id+'~'+sats.length,o.position.x,o.position.z);s.sat=true;s.host=host;sats.push(s);s.flat.add(o)}}
+for(const z of Z){const ch=charts[z.id],g=ZR[z.id];ch.n=expMap(g.n,g.F,...g.st[z.id]);ch.region=g}
+// facet radius: whatever the station's parts and label cover
+const bb=new THREE.Box3();
+for(const id in charts){const ch=charts[id];ch.anchor.updateMatrixWorld(true);let m=0;
+ for(const o of ch.flat.children){if(moving(o))continue;bb.setFromObject(o);if(bb.isEmpty())continue;for(const x of[bb.min.x,bb.max.x])for(const z of[bb.min.z,bb.max.z])m=Math.max(m,Math.hypot(x,z))}
+ const z=Z.find(q=>q.id===id);if(z){const[,,o,w]=z.label;m=Math.max(m,z.r+1.6,Math.hypot(Math.abs(o[0])+(w||12)/2,Math.abs(o[1])+(w||12)/8))}
+ if(id==='start')m=Math.max(m,15);ch.pr=Math.min(m+1.2,27)}
+// satellites sit just outside their host's plate, in the direction they were built
+for(const s of sats){const h=charts[s.host];let ox=s.px-h.px,oz=s.pz-h.pz;const L=Math.hypot(ox,oz),k=Math.max(1,(h.pr+s.pr+1)/L);s.n=expMap(h.n,frameAt(h.n),ox*k,oz*k);s.region=h.region;
+ for(let it=0;it<20;it++)for(const id in charts){const c=charts[id];if(c===s||!c.n)continue;const d=Math.acos(Math.min(1,s.n.dot(c.n)))*RP,gap=c.pr+s.pr+.8-d;if(gap>0){const ax=new THREE.Vector3().crossVectors(c.n,s.n).normalize();s.n.applyAxisAngle(ax,gap/RP*.6).normalize()}}}
+const facets=Object.values(charts);
+for(const ch of facets){ch.F=frameAt(ch.n);ch.cosA=Math.cos(ch.pr/RP);ch.h=RP*ch.cosA;
+ ch.anchor.position.copy(ch.n).multiplyScalar(ch.h);ch.anchor.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ch.F.X,ch.F.Y,ch.F.Z));planet.add(ch.anchor)}
+for(let i=0;i<facets.length;i++)for(let j=i+1;j<facets.length;j++){const a=facets[i],b=facets[j],d=Math.acos(Math.min(1,a.n.dot(b.n)))*RP;if(d<a.pr+b.pr-.5)console.info('facets overlap',a.id,b.id,(a.pr+b.pr-d).toFixed(1))}
+// ground under a planet-local unit direction u: the sphere, cut flat by every facet plane
+function surf(u){let r=RP,f=null;for(const c of facets){const k=u.dot(c.n);if(k>c.cosA){const rr=c.h/k;if(rr<r){r=rr;f=c}}}return{r,f}}
+const chartPt=(ch,x,z,y)=>ch.anchor.position.clone().addScaledVector(ch.F.X,x-ch.px).addScaledVector(ch.F.Y,y||0).addScaledVector(ch.F.Z,z-ch.pz);
+const toChart=(ch,p)=>{const r=p.clone().sub(ch.anchor.position);return[ch.px+r.dot(ch.F.X),ch.pz+r.dot(ch.F.Z)]};
+const chartNear=(x,z)=>{let b=null,bd=1e9;for(const id in charts){const c=charts[id],d=Math.hypot(x-c.px,z-c.pz);if(d<bd){bd=d;b=c}}return b};
+// planet body: faint print layer lines along latitude
+const layerDraw=(bg,ln)=>(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.fillStyle=ln;for(let y=0;y<H;y+=16)g.fillRect(0,y,W,2)};
+const layerT=tex(8,2048,layerDraw('#fff','rgba(0,0,0,.035)')),layerE=tex(8,2048,layerDraw('#000','rgba(255,255,255,.5)'));
+const planetMat=new THREE.MeshStandardMaterial({color:0xf9f9f7,map:layerT,emissive:0xffffff,emissiveMap:layerE,emissiveIntensity:0,roughness:.95});
+{const geo=new THREE.SphereGeometry(RP,innerWidth<700?168:240,innerWidth<700?108:150),pa=geo.attributes.position,v=new THREE.Vector3();
+ for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).normalize();v.multiplyScalar(surf(v).r);pa.setXYZ(i,v.x,v.y,v.z)}
+ geo.computeVertexNormals();const m=new THREE.Mesh(geo,planetMat);m.receiveShadow=true;planet.add(m)}
+// build plates: grid disc + thin rim on every facet
+const rimMat=new THREE.MeshBasicMaterial({color:0xdadad4});
+for(const ch of facets){const g=new THREE.CircleGeometry(ch.pr-.05,72),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*ch.pr/4,uv.getY(i)*ch.pr/4);
+ const d=new THREE.Mesh(g,groundMat);d.rotation.x=-Math.PI/2;d.position.y=.012;d.receiveShadow=true;ch.anchor.add(d);
+ const rim=new THREE.Mesh(new THREE.RingGeometry(ch.pr-.16,ch.pr,96),rimMat);rim.rotation.x=-Math.PI/2;rim.position.y=.02;ch.anchor.add(rim)}
+// roads: dotted "travel moves" between regions, skipped over the plates
+const dotMat=new THREE.MeshStandardMaterial({color:0xcfcfc9,roughness:1});
+{const pts=[],RG=Object.fromEntries(REGIONS.map(g=>[g.id,g]));
+ for(const[a,b,alongLat]of ROADS){const A=RG[a],B=RG[b];let lonA=Math.abs(A.lat)===90?B.lon:A.lon,lonB=Math.abs(B.lat)===90?A.lon:B.lon;let dl=((lonB-lonA+540)%360)-180;
+  const ang=Math.acos(Math.max(-1,Math.min(1,A.n.dot(B.n))));const L=alongLat?Math.abs(dl)*Math.PI/180*Math.cos(A.lat*Math.PI/180)*RP:ang*RP;const N=Math.ceil(L/1.6);
+  for(let i=1;i<N;i++){const t=i/N;const u=alongLat?geoVec(A.lat,lonA+dl*t):A.lat===90||A.lat===-90||B.lat===90||B.lat===-90?geoVec(A.lat+(B.lat-A.lat)*t,lonA+dl*t):A.n.clone().lerp(B.n,t).normalize();
+   if(facets.some(c=>u.dot(c.n)>Math.cos((c.pr+1.2)/RP)))continue;pts.push(u)}}
+ const im=new THREE.InstancedMesh(cyl(.24,.24,.06,10),dotMat,pts.length),mx=new THREE.Matrix4(),q=new THREE.Quaternion();
+ pts.forEach((u,i)=>{q.setFromUnitVectors(UP,u);mx.compose(u.clone().multiplyScalar(surf(u).r+.02),q,new THREE.Vector3(1,1,1));im.setMatrixAt(i,mx)});im.receiveShadow=true;planet.add(im)}
+// landmarks (placeholders until each region gets its own): a tall mast with the region's colour on top
+const landmarks=[];
+for(const g of REGIONS){const u=expMap(g.n,g.F,...g.lm),F=frameAt(u),lm=G();lm.position.copy(u).multiplyScalar(surf(u).r-.05);lm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.X,F.Y,F.Z));planet.add(lm);
+ add(cyl(.55,1,.9,12),M(C.ink),0,.45,0,lm);add(cyl(.2,.2,13,10),M(C.ink),0,7,0,lm);const tip=add(new THREE.SphereGeometry(1,16,12),M(g.c===C.ink?0xffffff:g.c),0,13.6,0,lm);
+ landmarks.push({g,tip});colliders.push({p:u.clone().multiplyScalar(RP),r:1})}
+// colliders: built in flat coords; give each a planet-local point in the chart it belongs to
+for(const c of colliders)if(!c.p)c.p=chartPt(chartNear(c.x,c.z),c.x,c.z);
+for(const c of colliders)c.un=c.p.clone().normalize();
+
 /* labels + rings */
-Z.forEach(z=>{z.ring=zoneRing(z);const[a,b,o,w]=z.label;z.lab=[z.pos[0]+o[0],z.pos[1]+o[1],a,b,w]});
-function drawLabels(){Z.forEach(z=>{const[x,y,a,b,w]=z.lab;groundLabel(a,b,x,y,w)});
- groundLabel('Drive over the rings','each one opens a project',0,15.5,9);groundLabel('Learn. Build. Innovate. Repeat.','',0,-8.5,15)}
+Z.forEach(z=>{CUR=charts[z.id];z.ring=zoneRing(z);CUR=null;const[a,b,o,w]=z.label;z.lab=[z.pos[0]+o[0],z.pos[1]+o[1],a,b,w]});
+function drawLabels(){Z.forEach(z=>{const[x,y,a,b,w]=z.lab;CUR=charts[z.id];groundLabel(a,b,x,y,w)});
+ CUR=charts.start;groundLabel('Drive over the rings','each one opens a project',0,15.5,9);groundLabel('Learn. Build. Innovate. Repeat.','',0,-8.5,15);CUR=null}
 
 /* menu */
 const menu=$('#menu');
-menu.innerHTML=Z.map(z=>`<button data-go="${z.id}">${esc(z.name)}<small>${{about:'Start',build:'Build',analysis:'Analysis',work:'Work',wins:'Wins',creator:'Creator',life:'Life',contact:'Contact',wip:'WIP',gallery:'Photos'}[z.group]}</small></button>`).join('');
+const GL={about:'Start',build:'Build',analysis:'Analysis',work:'Work',wins:'Wins',creator:'Creator',life:'Life',contact:'Contact',wip:'WIP',gallery:'Photos'};
+const hexS=c=>'#'+c.toString(16).padStart(6,'0');
+menu.innerHTML=REGIONS.filter(g=>Object.keys(g.st).length).map(g=>`<button class="mh" data-region="${g.id}"><span><i style="background:${hexS(g.c)}"></i>${esc(g.name)}</span></button>`+
+ Object.keys(g.st).map(id=>{const z=Z.find(q=>q.id===id);return `<button data-go="${z.id}">${esc(z.name)}<small>${GL[z.group]}</small></button>`}).join('')).join('');
 $('#places').addEventListener('click',()=>{const on=!menu.classList.contains('on');menu.classList.toggle('on',on);$('#places').setAttribute('aria-expanded',on)});
-menu.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;goTo(b.dataset.go);menu.classList.remove('on');$('#places').setAttribute('aria-expanded','false')});
+menu.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-region]');if(!b)return;if(b.dataset.go)goTo(b.dataset.go);else goRegion(b.dataset.region);menu.classList.remove('on');$('#places').setAttribute('aria-expanded','false')});
 $('#home').addEventListener('click',()=>goTo('start'));
 let auto=null,stuck=0,rev=0;
-function goTo(id){const z=Z.find(q=>q.id===id);auto={x:z.pos[0],z:z.pos[1]+z.r*.55,z0:z};if(!started)begin();$('#gl').focus()}
+function goTo(id){const z=Z.find(q=>q.id===id);auto={p:chartPt(charts[id],z.pos[0],z.pos[1]+z.r*.55),z0:z};if(!started)begin();$('#gl').focus()}
+function goRegion(id){const g=REGIONS.find(q=>q.id===id);const ids=Object.keys(g.st);if(ids.length===1)return goTo(ids[0]);auto={p:expMap(g.n,g.F,0,6).multiplyScalar(RP),z0:null};if(!started)begin();$('#gl').focus()}
+resetCar();
 
 /* input */
 const K={};
@@ -855,7 +956,8 @@ card.addEventListener('click',e=>{if(e.target.closest('[data-more]')){const o=ca
 /* theme */
 function dark(){const t=document.documentElement.dataset.theme;return t==='dark'?true:t==='light'?false:matchMedia('(prefers-color-scheme: dark)').matches}
 function theme(){const d=dark();const bg=d?0x121214:0xf3f3f0;scene.background=new THREE.Color(bg);scene.fog=new THREE.Fog(bg,70,150);
- groundMat.color.setHex(d?0x1b1b1e:0xf9f9f7);groundMat.emissiveIntensity=d?.09:0;slab.material.color.setHex(d?0x0b0b0d:0xe2e2dd);
+ groundMat.color.setHex(d?0x1b1b1e:0xf9f9f7);groundMat.emissiveIntensity=d?.09:0;
+ planetMat.color.setHex(d?0x18181b:0xf6f6f3);planetMat.emissiveIntensity=d?.05:0;rimMat.color.setHex(d?0x2e2e34:0xdadad4);dotMat.color.setHex(d?0x3a3a42:0xcfcfc9);
  hemi.intensity=d?.38:.66;hemi.color.setHex(d?0xc8ccff:0xffffff);hemi.groundColor.setHex(d?0x1a1a20:0xe9e9e4);
  sun.intensity=d?.5:.8;sun.color.setHex(d?0xdfe3ff:0xffffff);head1.intensity=d?2.2:0;lensM.emissiveIntensity=d?1.2:0;
  LABELS.forEach(paintLabel);document.body.style.background=d?'#121214':'#f3f3f0'}
@@ -870,45 +972,67 @@ let zoom=1;canvas.addEventListener('wheel',e=>{zoom=Math.min(1.6,Math.max(.6,zoo
 let zk=1;const clock=new THREE.Clock();const camPos=new THREE.Vector3(0,30,40),look=new THREE.Vector3();
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let knocked=0,lastStat='';
+const _ax=new THREE.Vector3(),_m1=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_x=new THREE.Vector3(),_fw=new THREE.Vector3(),_Fw=new THREE.Vector3();
+// slide the rover over the sphere along a planet-local tangent direction
+function moveAlong(dir,dist){if(!dist)return;_ax.crossVectors(V.u,dir);if(_ax.lengthSq()<1e-10)return;_ax.normalize();const a=dist/RP*(dir.length()>0?1:0);
+ V.u.applyAxisAngle(_ax,a).normalize();V.f.applyAxisAngle(_ax,a);V.f.addScaledVector(V.u,-V.f.dot(V.u)).normalize()}
+const zoneDist=z=>Math.acos(Math.max(-1,Math.min(1,V.u.dot(charts[z.id].n))))*RP;
+let regionNow=null;
+// place the planet so the ground under the rover is level at the origin and faces V.h
+function xform(dt){const s=surf(V.u);const N=s.f?s.f.n:V.u;if(dt)V.ns.lerp(N,Math.min(1,dt*7)).normalize();else if(!V.ns.lengthSq())V.ns.copy(N);
+ _fw.copy(V.f).addScaledVector(V.ns,-V.f.dot(V.ns)).normalize();_x.crossVectors(V.ns,_fw);_m1.makeBasis(_x,V.ns,_fw).transpose();
+ _Fw.set(Math.sin(V.h),0,Math.cos(V.h));_x.crossVectors(UP,_Fw);_m2.makeBasis(_x,UP,_Fw).multiply(_m1);
+ planet.quaternion.setFromRotationMatrix(_m2);planet.position.copy(V.u).multiplyScalar(-s.r).applyQuaternion(planet.quaternion);planet.updateMatrix();planet.updateMatrixWorld(true);
+ // rover in the nearest station chart, for the station code (cubes, football, pond…)
+ let best=null,bd=-2;for(const z of Z){const c=charts[z.id],k=V.u.dot(c.n);if(k>bd){bd=k;best=c}}V.ch=best;
+ if(Math.acos(Math.min(1,bd))*RP<best.pr+3){const p=V.u.clone().multiplyScalar(s.r);[S.x,S.z]=toChart(best,p);S.h=Math.atan2(V.f.dot(best.F.X),V.f.dot(best.F.Z))}else{S.x=S.z=1e5}
+ let rg=null,rd=1e9;for(const g of REGIONS){const d=Math.acos(Math.max(-1,Math.min(1,V.u.dot(g.n))))*RP;if(d<rd){rd=d;rg=g}}
+ const show=rd<(rg.id==='show'?40:30)?rg:null;if(show!==regionNow){regionNow=show;const e=$('#region');if(show)e.textContent=show.name;e.classList.toggle('on',!!show)}}
 function step(dt,t){
  let f=0,s=0;
  if(started){f=(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0)+J.f;s=(K.a||K.arrowleft?1:0)-(K.d||K.arrowright?1:0)+J.s}
- if(auto){const dx=auto.x-S.x,dz=auto.z-S.z,d=Math.hypot(dx,dz);const diff=wrap(Math.atan2(dx,dz)-S.h);
+ if(auto){const tw=auto.p.clone().applyMatrix4(planet.matrix),d=Math.acos(Math.max(-1,Math.min(1,V.u.dot(auto.p.clone().normalize()))))*RP;const diff=wrap(Math.atan2(tw.x,tw.z)-V.h);
   if(rev>0){rev-=dt;f=-1;s=-Math.sign(diff)}else{f=d>3?1:d/3;s=Math.max(-1,Math.min(1,diff*2.2));if(Math.abs(diff)>1.6)f=.5}
   if(Math.abs(S.v)<1.2&&rev<=0){stuck+=dt;if(stuck>.9){rev=.8;stuck=0}}else stuck=0;
-  if(d<1.6||Math.hypot(S.x-auto.z0.pos[0],S.z-auto.z0.pos[1])<auto.z0.r*.7&&d<auto.z0.r)auto=null}
+  const z0=auto.z0;if(d<(z0?1.6:3)||z0&&zoneDist(z0)<z0.r*.7&&d<z0.r)auto=null}
  f=Math.max(-1,Math.min(1,f));s=Math.max(-1,Math.min(1,s));
  const brake=K[' '];
  S.v+=f*(f*S.v<0?44:26)*dt;if(!f)S.v*=1-2.4*dt;if(brake)S.v*=1-7*dt;
- const inPond=Math.hypot(S.x-pond.x,S.z-pond.z)<pond.r;const vmax=inPond?6:17;S.v=Math.max(-7,Math.min(vmax,S.v));if(inPond&&Math.abs(S.v)>6)S.v*=.9;
+ const inPond=V.ch&&V.ch.id==='boat'&&Math.hypot(S.x-pond.x,S.z-pond.z)<pond.r;const vmax=inPond?6:17;S.v=Math.max(-7,Math.min(vmax,S.v));if(inPond&&Math.abs(S.v)>6)S.v*=.9;
  S.st+=(s*.62-S.st)*Math.min(1,dt*8);
- S.h+=S.st*S.v*dt*.32;
- let nx=S.x+Math.sin(S.h)*S.v*dt,nz=S.z+Math.cos(S.h)*S.v*dt;
- for(const c of colliders){const dx=nx-c.x,dz=nz-c.z,d=Math.hypot(dx,dz),m=c.r+1.5;if(d<m&&d>0){nx=c.x+dx/d*m;nz=c.z+dz/d*m;S.v*=.55}}
- const B=PL-2;if(Math.abs(nx)>B||Math.abs(nz)>B){nx=Math.max(-B,Math.min(B,nx));nz=Math.max(-B,Math.min(B,nz));S.v*=-.3}
- S.odo+=Math.hypot(nx-S.x,nz-S.z);S.x=nx;S.z=nz;
- car.position.set(S.x,0,S.z);car.rotation.y=S.h;
+ const dh=S.st*S.v*dt*.32;V.h+=dh;V.f.applyAxisAngle(V.u,dh);
+ moveAlong(V.f,S.v*dt);xform(dt);
+ // colliders, checked in screen space around the rover (which sits at the origin)
+ let hit=false;const cw=new THREE.Vector3();
+ for(const c of colliders){if(c.un.dot(V.u)<.95)continue;cw.copy(c.p).applyMatrix4(planet.matrix);if(Math.abs(cw.y)>4)continue;const d=Math.hypot(cw.x,cw.z),m=c.r+1.5;
+  if(d<m&&d>0){const push=new THREE.Vector3(-cw.x/d,0,-cw.z/d).applyQuaternion(planet.quaternion.clone().invert());moveAlong(push,m-d);hit=true}}
+ if(hit){S.v*=.55;xform(0)}
+ // re-align slowly so the Hub stays roughly behind you
+ if(started){const hw=charts.start.n.clone().multiplyScalar(RP).applyMatrix4(planet.matrix);if(Math.acos(Math.min(1,V.u.dot(charts.start.n)))*RP>16){const az=wrap(Math.atan2(hw.x,hw.z));const k=Math.min(1,Math.abs(S.v)/6)*(reduce?.3:1);V.h-=Math.max(-.35*dt,Math.min(.35*dt,az*.5*dt))*k}}
+ S.odo+=Math.abs(S.v)*dt;
+ car.position.set(0,0,0);car.rotation.y=V.h;
  body0.rotation.x+=((-f*.06*(Math.abs(S.v)<16?1:0))-body0.rotation.x)*Math.min(1,dt*6);body0.rotation.z+=((S.st*S.v*-.006)-body0.rotation.z)*Math.min(1,dt*6);
  wheels.forEach(w=>w.rotation.x+=S.v*dt/.58);steerP.forEach(p=>p.rotation.y=S.st*.9);
  ant.rotation.x=Math.sin(t*9)*.05*Math.min(1,Math.abs(S.v)/8)-S.v*.008;head.rotation.y=Math.sin(t*.6)*.4;
- if(Math.abs(S.v)>7&&!reduce&&Math.random()<dt*24){const bx=S.x-Math.sin(S.h)*1.8,bz=S.z-Math.cos(S.h)*1.8;puff(bx+(Math.random()-.5)*2,.3,bz,inPond?0xcfeaff:(dark()?0x3a3a40:0xe2e2dc))}
+ if(Math.abs(S.v)>7&&!reduce&&Math.random()<dt*24){const bx=-Math.sin(V.h)*1.8,bz=-Math.cos(V.h)*1.8;puff(bx+(Math.random()-.5)*2,.3,bz,inPond?0xcfeaff:(dark()?0x3a3a40:0xe2e2dc))}
  for(const d of dust)if(d.life>0){d.life-=dt*1.3;d.m.position.x+=d.vx*dt;d.m.position.y+=d.vy*dt;d.m.position.z+=d.vz*dt;d.m.material.opacity=Math.max(0,d.life*.7);d.m.scale.multiplyScalar(1+dt*.6);if(d.life<=0)d.m.visible=false}
  // cubes
+ const onHub=V.ch===charts.start,cB=charts.start.pr-1.2;
  for(const c of cubes){
   const dx=c.x-S.x,dz=c.z-S.z,d=Math.hypot(dx,dz);
-  if(d<1.75&&c.y<2.6&&Math.abs(S.v)>.3){wake(c);const nx2=dx/d,nz2=dz/d,imp=Math.abs(S.v)*1.2+3;c.vx=nx2*imp+Math.sin(S.h)*S.v*.4;c.vz=nz2*imp+Math.cos(S.h)*S.v*.4;c.vy=2+Math.abs(S.v)*.3;c.ax=(Math.random()-.5)*10;c.az=(Math.random()-.5)*10;c.ay=(Math.random()-.5)*6;S.v*=.9;
+  if(onHub&&d<1.75&&c.y<2.6&&Math.abs(S.v)>.3){wake(c);const nx2=dx/d,nz2=dz/d,imp=Math.abs(S.v)*1.2+3;c.vx=nx2*imp+Math.sin(S.h)*S.v*.4;c.vz=nz2*imp+Math.cos(S.h)*S.v*.4;c.vy=2+Math.abs(S.v)*.3;c.ax=(Math.random()-.5)*10;c.az=(Math.random()-.5)*10;c.ay=(Math.random()-.5)*6;S.v*=.9;
    const ox=S.x+nx2*1.76,oz=S.z+nz2*1.76;c.x=ox;c.z=oz}
   if(!c.awake)continue;
   c.vy-=30*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.z+=c.vz*dt;
   c.m.rotation.x+=c.ax*dt;c.m.rotation.y+=c.ay*dt;c.m.rotation.z+=c.az*dt;
   if(c.y<.5){c.y=.5;c.vy=Math.abs(c.vy)>2?-c.vy*.3:0;const fr=Math.max(0,1-5*dt);c.vx*=fr;c.vz*=fr;c.ax*=fr;c.ay*=fr;c.az*=fr;
    const sn=a=>Math.round(a/(Math.PI/2))*(Math.PI/2);c.m.rotation.x+=(sn(c.m.rotation.x)-c.m.rotation.x)*Math.min(1,dt*6);c.m.rotation.z+=(sn(c.m.rotation.z)-c.m.rotation.z)*Math.min(1,dt*6)}
-  if(Math.abs(c.x)>B)c.vx*=-.5,c.x=Math.sign(c.x)*B;if(Math.abs(c.z)>B)c.vz*=-.5,c.z=Math.sign(c.z)*B;
+  {const ex=c.x-charts.start.px,ez=c.z-charts.start.pz,ed=Math.hypot(ex,ez);if(ed>cB){c.x=charts.start.px+ex/ed*cB;c.z=charts.start.pz+ez/ed*cB;const vn=(c.vx*ex+c.vz*ez)/ed;if(vn>0){c.vx-=1.5*vn*ex/ed;c.vz-=1.5*vn*ez/ed}}}
   c.m.position.set(c.x,c.y,c.z)}
  for(let i=0;i<cubes.length;i++)for(let j=i+1;j<cubes.length;j++){const a=cubes[i],b=cubes[j];if(!a.awake&&!b.awake)continue;if(Math.abs(a.y-b.y)>.9)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<1.02&&d>0){const p=(1.02-d)/2,nx2=dx/d,nz2=dz/d;
   if(a.awake){a.x-=nx2*p;a.z-=nz2*p}if(b.awake){b.x+=nx2*p;b.z+=nz2*p}else if(Math.hypot(a.vx,a.vz)>2)wake(b,a.vx*.5,a.vz*.5);if(!a.awake&&Math.hypot(b.vx,b.vz)>2)wake(a,b.vx*.5,b.vz*.5)}}
  // zone
- let best=null,bd=1e9;for(const z of Z){const d=Math.hypot(S.x-z.pos[0],S.z-z.pos[1]);if(d<z.r&&d<bd){best=z;bd=d}}
+ let best=null,bd=1e9;for(const z of Z){const d=zoneDist(z);if(d<z.r&&d<bd){best=z;bd=d}}
  if(started)setZone(best);
  rings.forEach((r,i)=>{const on=Z[i]===best;r.material.color.setHex(on?ZC[Z[i].id]:(dark()?0x4a4a52:0xbdbdb8));r.material.opacity+=((on?.95:.5)-r.material.opacity)*Math.min(1,dt*6);r.scale.setScalar(on?1+Math.sin(t*4)*.015:1)});
  if(mflag)mflag.rotation.x+=((best&&best.id==='contact'?-Math.PI/2:0)-mflag.rotation.x)*Math.min(1,dt*4);
@@ -922,12 +1046,12 @@ function frame(){
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  step(dt,t);for(const u of updaters)u(t,dt);
  zk+=(((cur&&cur.id==='square')?1.55:1)-zk)*Math.min(1,dt*2);const port=camera.aspect<1?1.45:1,k=zoom*port*zk;
- const la=Math.max(-4,Math.min(7,S.v*.4));const shift=(cur&&innerWidth>760?6.5*k:0)*Math.min(1,innerWidth/1100);const target=new THREE.Vector3(S.x+Math.sin(S.h)*la+shift,0,S.z+Math.cos(S.h)*la);
+ const la=Math.max(-4,Math.min(7,S.v*.4));const shift=(cur&&innerWidth>760?6.5*k:0)*Math.min(1,innerWidth/1100);const target=new THREE.Vector3(Math.sin(V.h)*la+shift,0,Math.cos(V.h)*la);
  const desired=new THREE.Vector3(target.x,21*k+1,target.z+21*k);
- if(!started){desired.set(S.x+Math.sin(t*.12)*20*k,17*k,S.z+Math.cos(t*.12)*22*k)}
+ if(!started){desired.set(Math.sin(t*.12)*20*k,17*k,Math.cos(t*.12)*22*k)}
  camPos.lerp(desired,Math.min(1,dt*(started?3:1.2)));look.lerp(target,Math.min(1,dt*5));
  camera.position.copy(camPos);camera.lookAt(look.x,look.y+.8,look.z-(started?1:0));
- sun.position.set(S.x+18,42,S.z+16);sun.target.position.set(S.x,0,S.z);
+ sun.position.set(18,42,16);sun.target.position.set(0,0,0);
  renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 

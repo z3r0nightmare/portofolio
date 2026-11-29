@@ -8,18 +8,18 @@
   <circle cx="180" cy="200" r="150" fill="#f9f9f7" stroke="#d6d6d0" stroke-width="2"/>
   <circle cx="540" cy="200" r="150" fill="#f9f9f7" stroke="#d6d6d0" stroke-width="2"/>
   <!-- latitude guides -->
-  <circle cx="180" cy="200" r="83.3" fill="none" stroke="#bdbdb8" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <circle cx="180" cy="200" r="91.7" fill="none" stroke="#bdbdb8" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round"/>
   <circle cx="540" cy="200" r="116.7" fill="none" stroke="#e2e2dd" stroke-width="1" stroke-dasharray="4 4"/>
   <!-- north spokes: hub to north ring (travel-move roads) -->
   <g stroke="#bdbdb8" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round">
-    <path d="M180 200 V116.7"/><path d="M180 200 H263.3"/><path d="M180 200 V283.3"/><path d="M180 200 H96.7"/>
+    <path d="M180 200 V108.3"/><path d="M180 200 H271.7"/><path d="M180 200 V291.7"/><path d="M180 200 H88.3"/>
   </g>
   <!-- north ring regions out to equator (zig-zag connectors leave the disc) -->
   <g stroke="#bdbdb8" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round">
-    <path d="M180 116.7 L286 94"/><path d="M180 116.7 L74 94"/>
-    <path d="M263.3 200 L286 94"/><path d="M263.3 200 L286 306"/>
-    <path d="M180 283.3 L286 306"/><path d="M180 283.3 L74 306"/>
-    <path d="M96.7 200 L74 306"/><path d="M96.7 200 L74 94"/>
+    <path d="M180 108.3 L286 94"/><path d="M180 108.3 L74 94"/>
+    <path d="M271.7 200 L286 94"/><path d="M271.7 200 L286 306"/>
+    <path d="M180 291.7 L286 306"/><path d="M180 291.7 L74 306"/>
+    <path d="M88.3 200 L74 306"/><path d="M88.3 200 L74 94"/>
   </g>
   <!-- south spokes: frontier to south ring -->
   <g stroke="#bdbdb8" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round">
@@ -29,10 +29,10 @@
   <!-- north regions -->
   <g font-size="11" text-anchor="middle" fill="#161616">
     <circle cx="180" cy="200" r="20" fill="#ffffff" stroke="#ffc928" stroke-width="3"/><text x="180" y="204" font-weight="700">Hub</text>
-    <circle cx="180" cy="116.7" r="22" fill="#ffffff" stroke="#e63b2e" stroke-width="3"/><text x="180" y="113" font-weight="700">Robot</text><text x="180" y="126" font-weight="700">Yard</text>
-    <circle cx="263.3" cy="200" r="22" fill="#ffffff" stroke="#2f6bff" stroke-width="3"/><text x="263.3" y="197" font-weight="700">Bench</text><text x="263.3" y="210" fill="#77777c">electronics</text>
-    <circle cx="180" cy="283.3" r="22" fill="#ffffff" stroke="#18b6a4" stroke-width="3"/><text x="180" y="287" font-weight="700">Lab</text>
-    <circle cx="96.7" cy="200" r="22" fill="#ffffff" stroke="#262b63" stroke-width="3"/><text x="96.7" y="197" font-weight="700">Career</text><text x="96.7" y="210" font-weight="700">Hall</text>
+    <circle cx="180" cy="108.3" r="22" fill="#ffffff" stroke="#e63b2e" stroke-width="3"/><text x="180" y="113" font-weight="700">Robot</text><text x="180" y="126" font-weight="700">Yard</text>
+    <circle cx="271.7" cy="200" r="22" fill="#ffffff" stroke="#2f6bff" stroke-width="3"/><text x="271.7" y="197" font-weight="700">Bench</text><text x="271.7" y="210" fill="#77777c">electronics</text>
+    <circle cx="180" cy="291.7" r="22" fill="#ffffff" stroke="#18b6a4" stroke-width="3"/><text x="180" y="287" font-weight="700">Lab</text>
+    <circle cx="88.3" cy="200" r="22" fill="#ffffff" stroke="#262b63" stroke-width="3"/><text x="88.3" y="197" font-weight="700">Career</text><text x="88.3" y="210" font-weight="700">Hall</text>
   </g>
   <!-- south regions -->
   <g font-size="11" text-anchor="middle" fill="#161616">
@@ -52,6 +52,6 @@
     <text x="540" y="44">lon 0°</text>
     <text x="705" y="204" text-anchor="end">90° E</text>
   </g>
-  <text x="360" y="396" text-anchor="middle" font-size="11" fill="#77777c">Dotted lines are the roads (printed “travel moves”). Rim of each disc = equator. Regions on the south side sit at 20° S.</text>
+  <text x="360" y="396" text-anchor="middle" font-size="11" fill="#77777c">Dotted lines are the roads (printed “travel moves”). Rim of each disc = equator. North regions sit at 35° N, south regions at 20° S.</text>
   <text x="360" y="412" text-anchor="middle" font-size="11" fill="#77777c">Zig-zag roads link each north region to its two southern neighbours across the equator.</text>
 </svg>
