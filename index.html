@@ -986,15 +986,48 @@ function gear(z,m,h,internal,outer){
 /* vision & code */
 {
  const [cx,cz]=P('vision');col(cx,cz,2.6);
- const lf=new THREE.Shape();lf.moveTo(0,0);lf.bezierCurveTo(1.6,.8,1.5,2.8,0,4);lf.bezierCurveTo(-1.5,2.8,-1.6,.8,0,0);
- const leaf=add(new THREE.ExtrudeGeometry(lf,{depth:.12,bevelEnabled:false}),M(C.leaf),cx,.6,cz);leaf.rotation.x=-.15;
- add(cyl(.06,.08,.8,6),M(C.ink),cx,.4,cz);
- for(const[x,y,r]of[[.3,2.1,.32],[-.4,1.4,.22],[.1,3.0,.18]])add(new THREE.CircleGeometry(r,12),new THREE.MeshBasicMaterial({color:0x5a3a1a}),cx+x,.6+y*Math.cos(.15),cz+.14-y*Math.sin(.15)*-.0+.02).rotation.x=-.15;
- const fr=G();scene.add(fr);const fm=M(C.ink);
- add(box(3.6,.12,.12),fm,0,0,0,fr);add(box(3.6,.12,.12),fm,0,.9,0,fr);add(box(.12,.9,.12),fm,-1.8,.45,0,fr);add(box(.12,.9,.12),fm,1.8,.45,0,fr);
- const heat=new THREE.Mesh(new THREE.PlaneGeometry(3.5,.8),new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:.3,depthWrite:false}));heat.position.y=.45;fr.add(heat);
- add(box(.25,5.2,.25),fm,cx-2.1,2.6,cz-.3);add(box(.25,5.2,.25),fm,cx+2.1,2.6,cz-.3);
- updaters.push(t=>{const y=.7+(Math.sin(t*.9*SPD)*.5+.5)*3.2;fr.position.set(cx,y,cz+.35);heat.material.color.setHSL(.0+.14*(Math.sin(t*.9*SPD)*.5+.5),1,.55)});
+ // trifoliate pigeonpea leaf with disease spots, on its stem
+ const lf=new THREE.Shape();lf.moveTo(0,0);lf.bezierCurveTo(.75,.5,.7,1.6,0,2.3);lf.bezierCurveTo(-.7,1.6,-.75,.5,0,0);
+ const lg=new THREE.ExtrudeGeometry(lf,{depth:.06,bevelEnabled:true,bevelThickness:.02,bevelSize:.02,bevelSegments:1});
+ const leaf=G();leaf.position.set(cx,.2,cz);leaf.rotation.x=-.12;scene.add(leaf);
+ add(cyl(.05,.07,2.2,6),M(0x2f6b35),0,1.1,0,leaf);
+ const spots=[];const lt=[[0,2.2,0,.45,[[.15,.9,.16],[-.2,1.4,.12],[.05,1.85,.1]]],[-.25,1.9,.9,.3,[[.1,1.0,.13]]],[.25,1.9,-.9,.3,[[-.12,.7,.11],[.15,1.3,.09]]]];
+ const lfs=lt.map(([x,y,rz,sc,sp])=>{const l=G();l.position.set(x,y,0);l.rotation.z=rz;leaf.add(l);const m=add(lg,M(C.leaf,{flatShading:false}),0,0,0,l);m.scale.setScalar(1+sc);
+  add(box(.03,2.2*(1+sc)*.8,.02),M(0x3f8f4a),0,1.05*(1+sc)*.8,.15,l);
+  for(const[sx,sy,r]of sp){const d=new THREE.Mesh(new THREE.CircleGeometry(r*(1+sc),12),new THREE.MeshBasicMaterial({color:0x6a4320}));d.position.set(sx*(1+sc),sy*(1+sc),.16);l.add(d);
+   const h=new THREE.Mesh(new THREE.CircleGeometry(r*(1+sc)*2.4,20),new THREE.MeshBasicMaterial({color:0xff5a1f,transparent:true,opacity:0,depthWrite:false}));h.position.set(sx*(1+sc),sy*(1+sc),.17);l.add(h);spots.push({h,y:(y+sy*(1+sc))})}
+  return l});
+ // scan frame on two posts, glows a GradCAM heat over the spots as it passes
+ const fr=G();scene.add(fr);const fm=M(C.ink,{flatShading:false});
+ add(rbox(3.6,.12,.12,.04,.02),fm,0,0,0,fr);add(rbox(3.6,.12,.12,.04,.02),fm,0,.9,0,fr);add(rbox(.12,.9,.12,.04,.02),fm,-1.8,.45,0,fr);add(rbox(.12,.9,.12,.04,.02),fm,1.8,.45,0,fr);
+ const heat=new THREE.Mesh(new THREE.PlaneGeometry(3.5,.8),new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:.22,depthWrite:false}));heat.position.y=.45;fr.add(heat);
+ add(rbox(.25,5.2,.25,.06,.03),fm,cx-2.1,2.6,cz-.3);add(rbox(.25,5.2,.25,.06,.03),fm,cx+2.1,2.6,cz-.3);
+ // little webcam on a tripod, watching the leaf (or the rover)
+ const cam=G();cam.position.set(cx+2.9,2.1,cz+2.4);scene.add(cam);
+ for(let i=0;i<3;i++){const a=i/3*Math.PI*2;const lgp=add(cyl(.04,.04,2.2,6),M(C.ink),Math.cos(a)*.35,-1.05,Math.sin(a)*.35,cam);lgp.rotation.set(Math.sin(a)*.17,0,-Math.cos(a)*.17)}
+ const head=G();cam.add(head);add(rbox(.9,.55,.6,.2,.08),M(0xf4f4f2,{flatShading:false}),0,.25,0,head);
+ add(cyl(.2,.2,.12,20).rotateX(Math.PI/2),M(C.ink,{flatShading:false}),0,.25,.33,head);add(cyl(.11,.11,.13,16).rotateX(Math.PI/2),M(0x2f6bff,{roughness:.15,flatShading:false}),0,.25,.35,head);
+ const rec=add(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0xff3b30}),.32,.42,.31,head);
+ // code monitor
+ const mon=G();mon.position.set(cx-2.9,0,cz+2.2);mon.rotation.y=.5;scene.add(mon);
+ add(rbox(.3,1.4,.3,.06,.03),M(C.ink),0,.7,0,mon);add(rbox(1,.1,.7,.12,.03),M(C.ink),0,.05,0,mon);
+ add(rbox(2.4,.12,1.6,.12,.04).clone().rotateX(Math.PI/2),M(C.ink),0,2.1,0,mon);
+ const ct=tex(256,160,()=>{});const cm=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.4),new THREE.MeshBasicMaterial({map:ct}));cm.position.set(0,2.1,.07);mon.add(cm);
+ const CODE=['import torch','from torchvision import models','net = models.efficientnet_b0()','cam = GradCAM(net, layer)','for x, y in loader:','    out = net(x)','    loss = ce(out, y)','    loss.backward()','heat = cam(x)','yolo.track(frame)','mp.solutions.hands','whisper.transcribe(a)'];
+ // YOLO-style box that follows the rover
+ const bb=G();scene.add(bb);bb.visible=false;const bm=new THREE.MeshBasicMaterial({color:C.green});
+ for(const[w,h,x,y]of[[3.2,.08,0,2.4],[3.2,.08,0,0],[.08,2.4,-1.6,1.2],[.08,2.4,1.6,1.2]]){const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),bm);q.position.set(x,y,0);bb.add(q)}
+ const lb=tex(256,64,(g,W,H)=>{g.fillStyle='#4cb35a';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='700 34px Inter, sans-serif';g.fillText('rover',14,45)});const lm=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.35),new THREE.MeshBasicMaterial({map:lb}));lm.position.set(-.9,2.62,0);bb.add(lm);
+ let ci=0,ctT=0,nk=0;
+ updaters.push((t,dt)=>{const s=t*SPD,near=started&&roverD(cx,cz)<12;nk+=((near?1:0)-nk)*Math.min(1,dt*3);
+  const k=Math.sin(s*.9)*.5+.5,y=.7+k*3.2;fr.position.set(cx,y,cz+.35);heat.material.color.setHSL(.14*k,1,.55);
+  for(const p of spots){const d=Math.abs(p.y*Math.cos(.12)+.2-(y+.45));p.h.material.opacity=Math.max(0,1-d*1.6)*.55}
+  lfs.forEach((l,i)=>l.rotation.x=Math.sin(s*1.3+i)*.05);
+  const tx=near?S.x:cx,ty=near?1.4:2.4,tz=near?S.z:cz,dx=tx-cam.position.x,dz=tz-cam.position.z;
+  head.rotation.y+=angW(Math.atan2(dx,dz)-head.rotation.y)*Math.min(1,dt*4);head.rotation.x=-Math.atan2(ty-2.35,Math.hypot(dx,dz));
+  rec.visible=((t*2)%1)<.6;
+  bb.visible=nk>.05;if(bb.visible){bb.position.set(S.x,0,S.z);bb.lookAt(camera.position.x,0,camera.position.z);bb.scale.setScalar(.4+nk*.6+Math.sin(t*6)*.02)}
+  ctT-=dt;if(ctT<0){ctT=.35;ci++;const g=ct.g;g.fillStyle='#0d1020';g.fillRect(0,0,256,160);g.font='600 13px monospace';for(let i=0;i<9;i++){const L=CODE[(ci+i)%CODE.length];g.fillStyle=i===8?'#ffc928':(L.startsWith(' ')?'#8fd0ff':'#e8e8ea');g.fillText(L,10,20+i*16)}ct.needsUpdate=true}});
 }
 
 /* line follower */
