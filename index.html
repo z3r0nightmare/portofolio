@@ -400,22 +400,47 @@ const cubes=[];
 /* agri arm: SCARA-style, after the CAD */
 {
  const [cx,cz]=P('arm');col(cx-1.5,cz+.8,2);col(cx+1,cz-2.6,2.6);
- add(box(6.5,.7,3.2),M(C.soil),cx+1,.35,cz-2.6);
- const plants=[];for(let i=0;i<5;i++){const x=cx-1.6+i*1.35,z=cz-2.6+(i%2?.5:-.5);add(cyl(.06,.08,1.2,5),M(0x2f6b35),x,1.3,z);plants.push(add(new THREE.IcosahedronGeometry(.62,0),M(C.leaf),x,2.05,z))}
+ add(rbox(6.9,.7,3.4,.5,.1),M(C.soil,{flatShading:false,roughness:.95}),cx+1,.35,cz-2.6);
+ // bushy toor dal plants
+ const plants=[],lf=[M(C.leaf),M(0x3f9d4c),M(0x63c46a)];
+ for(let i=0;i<5;i++){const x=cx-1.6+i*1.35,z=cz-2.6+(i%2?.5:-.5);const p=G();p.position.set(x,.7,z);scene.add(p);add(cyl(.06,.08,.6,6),M(0x2f6b35),0,.3,0,p);
+  for(const[dx,dy,dz,r,k]of[[0,.85,0,.48,0],[-.38,.62,.15,.36,1],[.36,.66,-.12,.38,2],[.1,1.18,.08,.32,2],[-.15,.7,-.35,.32,1],[.2,.6,.36,.3,0]])add(new THREE.IcosahedronGeometry(r,1),lf[k],dx,dy,dz,p);
+  plants.push({p,x,z,w:0})}
  const g=G();g.position.set(cx-1.5,0,cz+.8);scene.add(g);
- const nv=M(C.navy),gr=M(0xd9dbe2),st=M(C.steel,{metalness:.6,roughness:.3});
- add(cyl(1.6,1.7,.5,32),nv,0,.25,0,g);add(box(.8,.8,.8),M(C.ink),1.5,.9,.7,g);
- for(const[x,z]of[[.6,.6],[-.6,.6],[.6,-.6],[-.6,-.6]])add(cyl(.07,.07,5.6,8),st,x,3.3,z,g);
- add(cyl(1.1,1.1,.3,28),gr,0,6.2,0,g);add(box(.8,.8,.8),M(C.ink),0,6.75,0,g);
- const car2=G();g.add(car2);add(cyl(1,1,.25,28),gr,0,0,0,car2);
+ const nv=M(C.navy,{flatShading:false,roughness:.55}),gr=M(0xd9dbe2,{flatShading:false}),st=M(C.steel,{metalness:.6,roughness:.3,flatShading:false});
+ const nema=(par,x,y,z)=>{const n=G();n.position.set(x,y,z);par.add(n);add(rbox(.78,.62,.78,.08,.03),M(0x2a2a2e,{flatShading:false}),0,0,0,n);add(rbox(.82,.1,.82,.08,.02),st,0,.34,0,n);add(rbox(.82,.1,.82,.08,.02),st,0,-.34,0,n);add(cyl(.06,.06,.3,8),st,0,.52,0,n);return n};
+ // stadium base plate with its stepper, turntable, guide rods and brass lead screw
+ const base=add(rbox(4.6,.5,2.4,1.2,.08),nv,.9,.25,.15,g);
+ add(cyl(1.4,1.45,.18,40),gr,0,.58,0,g);nema(g,1.9,.95,.6);
+ const led=add(new THREE.SphereGeometry(.12,12,8),new THREE.MeshBasicMaterial({color:0x4cff7a}),2.8,.58,.8,g);
+ for(const[x,z]of[[.6,.6],[-.6,.6],[.6,-.6],[-.6,-.6]])add(cyl(.07,.07,5.6,10),st,x,3.3,z,g);
+ const screw=add(cyl(.09,.09,5.6,10),M(0xc9a24a,{metalness:.6,roughness:.35,flatShading:false}),0,3.3,0,g);
+ add(cyl(1.1,1.1,.3,36),gr,0,6.2,0,g);nema(g,0,6.75,0);
+ const car2=G();g.add(car2);add(cyl(1,1,.25,32),gr,0,0,0,car2);
  const l1=G();l1.position.y=.3;car2.add(l1);
- add(box(3.6,.5,1.4),nv,1.8,0,0,l1);add(cyl(.7,.7,.5,24),nv,0,0,0,l1);add(cyl(.7,.7,.5,24),nv,3.6,0,0,l1);
- const l2=G();l2.position.set(3.6,-.5,0);l1.add(l2);add(box(.6,.6,.6),M(C.ink),0,.85,0,l2);
- add(box(2.8,.45,1.2),nv,1.4,0,0,l2);add(cyl(.6,.6,.45,22),nv,2.8,0,0,l2);
- const gp=G();gp.position.set(2.8,-.4,0);l2.add(gp);add(box(.7,.5,.7),gr,0,-.1,0,gp);
- const fA=add(box(.14,.9,.4),gr,.22,-.75,0,gp),fB=add(box(.14,.9,.4),gr,-.22,-.75,0,gp);
- updaters.push(t=>{const s=t*SPD;car2.position.y=2.9+Math.sin(s*.55)*1.1;l1.rotation.y=-.9+Math.sin(s*.4)*.75;l2.rotation.y=.4+Math.sin(s*.62+1)*1.0;
-  const o=.18+(Math.sin(s*1.3)*.5+.5)*.18;fA.position.x=o;fB.position.x=-o;plants.forEach((p,i)=>p.rotation.y=Math.sin(s+i)*.15)});
+ add(rbox(5.0,.5,1.4,.7,.08),nv,1.8,0,0,l1);
+ const l2=G();l2.position.set(3.6,-.5,0);l1.add(l2);nema(l2,0,.95,0);
+ add(rbox(3.95,.45,1.2,.6,.08),nv,1.4,0,0,l2);
+ const gp=G();gp.position.set(2.8,-.4,0);l2.add(gp);add(rbox(.8,.5,.8,.12,.05),gr,0,-.1,0,gp);
+ const fA=add(rbox(.16,.9,.42,.05,.03),gr,.22,-.75,0,gp),fB=add(rbox(.16,.9,.42,.05,.03),gr,-.22,-.75,0,gp);
+ const scan=new THREE.Mesh(new THREE.RingGeometry(.55,.68,32),new THREE.MeshBasicMaterial({color:C.teal,transparent:true,opacity:0,depthWrite:false}));scan.rotation.x=-Math.PI/2;scene.add(scan);
+ // 2-link IK in the arm frame (link1 3.6, link2 2.8)
+ const L1=3.6,L2=2.8;const ik=(tx,tz)=>{let X=tx,Y=-tz,d=Math.hypot(X,Y);const k=Math.min(6.25,Math.max(1.2,d))/d;X*=k;Y*=k;d=Math.hypot(X,Y);
+  const c2=Math.max(-1,Math.min(1,(d*d-L1*L1-L2*L2)/(2*L1*L2))),t2=-Math.acos(c2);return[Math.atan2(Y,X)-Math.atan2(L2*Math.sin(t2),L1+L2*Math.cos(t2)),t2]};
+ // visits each plant, plunges under the canopy and scans; turns and waves when the rover visits
+ let a1=-.9,a2=.4,y=4.6,pi=0,ph=0,pt=0,lt=0;
+ updaters.push((t,dt)=>{const s=t*SPD,near=started&&roverD(g.position.x,g.position.z)<9.5;
+  let ta1,ta2,ty=4.6,grip=.3;
+  if(near){const rx=S.x-g.position.x,rz=S.z-g.position.z,r=Math.hypot(rx,rz);[ta1,ta2]=ik(rx/r*5.4,rz/r*5.4);ty=5.2+Math.sin(s*3)*.25;grip=Math.sin(s*9)*.5+.5;ph=0;pt=0}
+  else{const P2=plants[pi];[ta1,ta2]=ik(P2.x-g.position.x,P2.z-g.position.z);pt+=dt*SPD;
+   const D=[1.6,.9,1.3,.8][ph];if(pt>D){pt=0;ph=(ph+1)%4;if(ph===2){scan.position.set(P2.x,.74,P2.z);scan.userData.l=1;P2.w=1;if(Math.random()<.6)heart(P2.x,2.6,P2.z,0x4cb35a)}if(ph===0)pi=(pi+1)%plants.length}
+   ty=ph===1||ph===2?3.05:4.6;grip=ph===2?.05+Math.sin(s*6)*.04:.3}
+  const k=Math.min(1,dt*(near?4:2.6));a1+=angW(ta1-a1)*k;a2+=angW(ta2-a2)*k;const vy=(ty-y)*Math.min(1,dt*3);y+=vy;
+  car2.position.y=y;l1.rotation.y=a1;l2.rotation.y=a2;screw.rotation.y+=vy*12;
+  gp.rotation.y=-(a1+a2)+(near?Math.sin(s*4)*.4:0);const o=.12+grip*.26;fA.position.x=o;fB.position.x=-o;
+  if(scan.userData.l>0){scan.userData.l-=dt*.9;scan.scale.setScalar(1+(1-scan.userData.l)*1.6);scan.material.opacity=scan.userData.l*.8}else scan.material.opacity=0;
+  lt+=dt;led.material.color.setHex(ph===2&&!near?0x18b6a4:(near?((s*4|0)%2?0xff5f8f:0x4cff7a):((lt%1.6)<.15?0x1f5a2c:0x4cff7a)));
+  for(const q of plants){q.w=Math.max(0,q.w-dt*.8);const nw=near?.06:0;q.p.rotation.z=Math.sin(s*1.3+q.x)*.04+q.w*Math.sin(s*14)*.12+nw*Math.sin(s*5+q.x);q.p.rotation.x=Math.cos(s*1.1+q.z)*.03}});
 }
 
 /* keyboard: Corne-style split, after the real build */
