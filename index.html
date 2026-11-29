@@ -916,36 +916,57 @@ function gear(z,m,h,internal,outer){
 
 /* simulation lab */
 {
- const [cx,cz]=P('lab');
- // airfoil
+ const [cx,cz]=P('lab');let nk=0;
+ updaters.push((t,dt)=>{nk+=((started&&roverD(cx,cz)<11?1:0)-nk)*Math.min(1,dt*2)});
+ // airfoil sweeping its angle of attack, streamlines coloured by speed
  const ag=G();ag.position.set(cx-4.5,2.3,cz);scene.add(ag);col(cx-4.5,cz,2.6);
- add(cyl(.12,.12,2.3,8),M(C.ink),cx-4.5,1.15,cz);add(cyl(1,1.1,.3,20),M(C.ink),cx-4.5,.15,cz);
+ add(cyl(.12,.12,2.3,8),M(C.ink),cx-4.5,1.15,cz);add(rbox(2.2,.3,2.2,1.05,.06),M(C.ink),cx-4.5,.15,cz);
  const sh=new THREE.Shape();const c=4.2,m=.02,pc=.4,tk=.085;const up=[],lo=[];
  for(let i=0;i<=40;i++){const b=i/40*Math.PI,x=(1-Math.cos(b))/2;const yt=5*tk*(.2969*Math.sqrt(x)-.126*x-.3516*x*x+.2843*x**3-.1036*x**4);const yc=x<pc?m/(pc*pc)*(2*pc*x-x*x):m/((1-pc)**2)*((1-2*pc)+2*pc*x-x*x);up.push([x*c,(yc+yt)*c]);lo.push([x*c,(yc-yt)*c])}
  up.forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));for(let i=lo.length-1;i>=0;i--)sh.lineTo(lo[i][0],lo[i][1]);
- const afg=new THREE.ExtrudeGeometry(sh,{depth:2.6,bevelEnabled:false});afg.translate(-c/2,0,-1.3);
- const af=add(afg,M(C.white,{flatShading:false}),0,0,0,ag);af.rotation.z=-.1;
- const N=120,pos=new Float32Array(N*3),pts=[];for(let i=0;i<N;i++)pts.push({x:Math.random()*9-4.5,y0:(Math.random()*2-1)*1.4,z:Math.random()*2.4-1.2});
- const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
- const pts3=new THREE.Points(pg,new THREE.PointsMaterial({color:C.blue,size:.17}));ag.add(pts3);
- updaters.push((t,dt)=>{pts.forEach((p,i)=>{p.x+=dt*3.2*SPD;if(p.x>4.5)p.x=-4.5;const d=Math.exp(-((p.x/1.9)**2)),ay=Math.abs(p.y0)+.05;let y=p.y0+Math.sign(p.y0||1)*.55*d/(.5+ay*2);if(p.x>0)y-=.32*Math.min(1,p.x/2.5)/(1+ay);pos[i*3]=p.x;pos[i*3+1]=y;pos[i*3+2]=p.z});pg.attributes.position.needsUpdate=true});
- // coil
+ const afg=new THREE.ExtrudeGeometry(sh,{depth:2.6,bevelEnabled:true,bevelThickness:.03,bevelSize:.02,bevelSegments:2});afg.translate(-c/2,0,-1.3);
+ const af=add(afg,M(C.white,{flatShading:false}),0,0,0,ag);
+ add(cyl(.09,.09,2.9,10).rotateX(Math.PI/2),M(C.steel,{metalness:.4,flatShading:false}),-.3,.05,0,ag);
+ const N=150,pos=new Float32Array(N*3),colA=new Float32Array(N*3),pts=[];for(let i=0;i<N;i++)pts.push({x:Math.random()*9-4.5,y0:(Math.random()*2-1)*1.4,z:Math.random()*2.4-1.2});
+ const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));pg.setAttribute('color',new THREE.BufferAttribute(colA,3));
+ ag.add(new THREE.Points(pg,new THREE.PointsMaterial({size:.18,vertexColors:true})));
+ const cS=new THREE.Color(C.blue),cF=new THREE.Color(C.yellow),tc=new THREE.Color();let aoa=0;
+ updaters.push((t,dt)=>{const s=t*SPD;aoa=(Math.sin(s*.35*(1+nk))*.5+.5)*.28-.05;af.rotation.z=-aoa;
+  const lift=.4+aoa*4;
+  pts.forEach((p,i)=>{p.x+=dt*(3.2+nk*2)*SPD;if(p.x>4.5)p.x=-4.5;const d=Math.exp(-((p.x/1.9)**2)),ay=Math.abs(p.y0)+.05;const top=p.y0>=0;
+   let y=p.y0+(top?1:-1)*.55*d/(.5+ay*2)*(top?1+aoa*2:1-aoa*1.5);if(p.x>0)y-=lift*.55*Math.min(1,p.x/2.5)/(1+ay);
+   pos[i*3]=p.x;pos[i*3+1]=y;pos[i*3+2]=p.z;const sp=Math.min(1,top?d*(1+aoa*3)/(1+ay):d*.3/(1+ay));tc.copy(cS).lerp(cF,sp);colA[i*3]=tc.r;colA[i*3+1]=tc.g;colA[i*3+2]=tc.b});
+  pg.attributes.position.needsUpdate=true;pg.attributes.color.needsUpdate=true});
+ // eight-turn EM pulse welding coil: coolant flow, field loops, and an Al sleeve squeezed by each pulse
  const cg=G();cg.position.set(cx+4.8,0,cz+1.2);scene.add(cg);col(cx+4.8,cz+1.2,1.7);
- add(cyl(1.4,1.5,.4,24),M(C.ink),0,.2,0,cg);
+ add(rbox(3,.4,3,1.4,.06),M(C.ink),0,.2,0,cg);
  const hp=[];for(let i=0;i<=160;i++){const a=i/160*Math.PI*2*8;hp.push(new THREE.Vector3(Math.cos(a)*.95,.7+i/160*2.2,Math.sin(a)*.95))}
+ const hc=new THREE.CatmullRomCurve3(hp);
  const coilM=new THREE.MeshStandardMaterial({color:C.copper,emissive:0xff8a3a,emissiveIntensity:0,roughness:.4,metalness:.3});
- add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp),400,.13,8),coilM,0,0,0,cg);
- add(cyl(.45,.45,3,16),M(C.steel,{metalness:.5,roughness:.35}),0,1.8,0,cg);
+ add(new THREE.TubeGeometry(hc,400,.13,8),coilM,0,0,0,cg);
+ add(cyl(.3,.3,3.4,16),M(C.steel,{metalness:.4,roughness:.35,flatShading:false}),0,1.9,0,cg);
+ const slv=add(new THREE.CylinderGeometry(.5,.5,1.6,24,1,true),M(0xc0c4ca,{metalness:.35,roughness:.35,flatShading:false,side:THREE.DoubleSide}),0,1.8,0,cg);
+ const hoses=[[[1.7,.42,-.9],[1.6,.6,-.5],[1.25,.7,-.1],[.95,.7,0]],[[.95,2.9,0],[1.4,2.95,.1],[1.8,2.2,.5],[1.75,.42,.9]]].map(p=>{const cv=new THREE.CatmullRomCurve3(p.map(q=>new THREE.Vector3(...q)));add(new THREE.TubeGeometry(cv,20,.09,8),M(0x2f6bff,{transparent:true,opacity:.55,flatShading:false}),0,0,0,cg).castShadow=false;return cv});
+ const cool=[];for(let i=0;i<12;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.06,6,5),new THREE.MeshBasicMaterial({color:0x9ff0ff}));cg.add(m);cool.push(m)}
+ const loops=[];for(const a of[0,Math.PI/2,Math.PI,Math.PI*1.5]){const l=new THREE.Mesh(new THREE.TorusGeometry(1.9,.03,6,40),new THREE.MeshBasicMaterial({color:C.teal,transparent:true,opacity:0,depthWrite:false}));l.scale.set(.55,1,1);l.position.set(Math.cos(a)*.95,1.8,Math.sin(a)*.95);l.rotation.y=-a;cg.add(l);loops.push(l)}
  const pulse=new THREE.Mesh(new THREE.RingGeometry(1.2,1.45,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}));pulse.rotation.x=-Math.PI/2;pulse.position.y=1.8;cg.add(pulse);
- updaters.push(t=>{const k=((t*SPD)%1.8)/1.8;coilM.emissiveIntensity=Math.max(0,1-k*5)*.9;pulse.scale.setScalar(1+k*2.2);pulse.material.opacity=Math.max(0,.7-k)});
- // IMU walker on steps
+ let kp=0;
+ updaters.push((t,dt)=>{kp=(kp+dt*SPD/(1.8-nk*.9))%1;const k=kp;const fl=Math.max(0,1-k*5);
+  coilM.emissiveIntensity=fl*.9;pulse.scale.setScalar(1+k*2.2);pulse.material.opacity=Math.max(0,.7-k);
+  loops.forEach(l=>l.material.opacity=fl*.8);const sq=1-Math.max(0,1-k*7)*.18;slv.scale.set(sq,1,sq);
+  cool.forEach((m,i)=>m.position.copy(hoses[i%2].getPointAt(((t*.5*SPD)+(i>>1)/6)%1)))});
+ // IMU board walking up the steps, drawing its fused 3D path as it goes
  const sx=cx+.5,sz=cz-4.2;col(sx+.6,sz,2.4);
- for(let i=0;i<3;i++)add(box(1.3,.45*(i+1),2.2),M(C.white),sx-.7+i*1.3,.225*(i+1),sz);
+ for(let i=0;i<3;i++)add(rbox(1.3,.45*(i+1),2.2,.1,.04),M(C.white,{flatShading:false}),sx-.7+i*1.3,.225*(i+1),sz);
  const path=[];for(let i=0;i<=60;i++){const u=i/60,x=sx-3.2+u*6.4;const step=Math.max(0,Math.min(3,Math.floor((x-(sx-1.35))/1.3)+1));const yy=step*.45+.25+Math.abs(Math.sin(u*Math.PI*10))*.12;path.push(new THREE.Vector3(x,yy,sz+Math.sin(u*Math.PI*4)*.25))}
  const curve=new THREE.CatmullRomCurve3(path);
- add(new THREE.TubeGeometry(curve,160,.05,6),new THREE.MeshBasicMaterial({color:C.blue}));
- const walker=add(new THREE.SphereGeometry(.22,14,10),M(C.yellow,{flatShading:false}));
- updaters.push(t=>{const u=((t*.12*SPD)%1);walker.position.copy(curve.getPointAt(u));walker.position.y+=.18});
+ add(new THREE.TubeGeometry(curve,160,.035,6),new THREE.MeshBasicMaterial({color:C.blue,transparent:true,opacity:.25}));
+ const trG=new THREE.TubeGeometry(curve,160,.06,6);const tr=add(trG,new THREE.MeshBasicMaterial({color:C.blue}));tr.castShadow=false;const tri=trG.index.count;
+ const imu=G();imu.scale.setScalar(1.7);scene.add(imu);add(rbox(.5,.08,.36,.05,.02),M(0x1d3a8a,{flatShading:false}),0,0,0,imu);add(box(.16,.05,.16),M(C.ink),0,.06,0,imu);
+ for(const[c2,rx,rz,dx,dy,dz]of[[C.red,0,-Math.PI/2,.3,0,0],[C.green,0,0,0,.3,0],[C.blue,Math.PI/2,0,0,0,.3]]){const ar=G();ar.position.set(dx/2,dy/2+.04,dz/2);ar.rotation.set(rx,0,rz);imu.add(ar);add(cyl(.02,.02,.3,6),new THREE.MeshBasicMaterial({color:c2}),0,0,0,ar);add(new THREE.ConeGeometry(.05,.1,8),new THREE.MeshBasicMaterial({color:c2}),0,.18,0,ar)}
+ let wu=0;
+ updaters.push((t,dt)=>{wu=(wu+dt*(.12+nk*.12)*SPD)%1;const p=curve.getPointAt(wu),p2=curve.getPointAt(Math.min(1,wu+.01));imu.position.copy(p);imu.position.y+=.16;
+  imu.rotation.y=Math.atan2(p2.x-p.x,p2.z-p.z)-Math.PI/2;imu.rotation.z=Math.sin(t*18)*.06;trG.setDrawRange(0,Math.floor(wu*tri/6)*6)});
 }
 
 /* experience billboards */
