@@ -418,21 +418,55 @@ const cubes=[];
   const o=.18+(Math.sin(s*1.3)*.5+.5)*.18;fA.position.x=o;fB.position.x=-o;plants.forEach((p,i)=>p.rotation.y=Math.sin(s+i)*.15)});
 }
 
-/* keyboard */
+/* keyboard: Corne-style split, after the real build */
 {
- const [cx,cz]=P('kbd');col(cx,cz,4.8);const keys=[];
- for(const side of[-1,1]){const h=G();h.position.set(cx+side*2.55,0,cz);h.rotation.y=-side*.22;scene.add(h);
-  const t=G();t.rotation.z=side*.08;h.add(t);
-  add(box(4.4,.25,3.4),M(C.red),0,.18,0,t);add(box(4.3,.22,3.3),M(C.blue),0,.45,0,t);
-  for(const[gx2,gz2,gw,gd]of[[0,1.68,4.2,.06],[0,-1.68,4.2,.06],[2.18,0,.06,3.2],[-2.18,0,.06,3.2]]){const u=new THREE.Mesh(box(gw,.1,gd),new THREE.MeshBasicMaterial({color:side<0?0xff4fd8:0x6f7bff}));u.position.set(gx2,.33,gz2);t.add(u)}
-  const stag=[.25,.05,-.12,.05,.2];
-  for(let c=0;c<5;c++)for(let r=0;r<3;r++){const x=(side<0?(c-2):(2-c))*.78,z=(r-1)*.78-stag[c]+.2;const col_=C.ink;const k=add(box(.66,.32,.66),M(col_),x,.72,z,t);keys.push({m:k,y:.72,tt:0})}
-  for(let i=0;i<2;i++){const k=add(box(.8,.32,.66),M(C.blue),side*(-.5+i*.9)*-1+(side<0?1.2:-1.2),.72,1.55,t);keys.push({m:k,y:.72,tt:0})}
-  const oled=tex(128,64,(g)=>{g.fillStyle='#0d0b18';g.fillRect(0,0,128,64)});const om=new THREE.Mesh(new THREE.PlaneGeometry(.95,.48),new THREE.MeshBasicMaterial({map:oled}));om.rotation.x=-Math.PI/2;om.rotation.z=Math.PI/2;om.position.set(side<0?1.75:-1.75,.6,-1.25);t.add(om);
-  updaters.push(t2=>{const g=oled.g;g.fillStyle='#0d0b18';g.fillRect(0,0,128,64);g.fillStyle='#4ff0e6';g.font='700 18px Inter, sans-serif';g.fillText(side<0?'LAYER 1':'WPM',8,22);g.fillRect(8,34,(Math.sin(t2*1.3*SPD+side)*.5+.5)*110,12);if(((t2*10)|0)%3===0)oled.needsUpdate=true});
-  if(side>0){const enc=add(cyl(.32,.32,.4,16),M(C.steel,{metalness:.6,roughness:.3}),-1.75,.75,1.35,t);updaters.push(t2=>enc.rotation.y=t2*1.5*SPD)}
+ const [cx,cz]=P('kbd');col(cx,cz,4.8);col(cx-3.5,cz,2.4);col(cx+3.5,cz,2.4);const keys=[];
+ const kc=M(0x1b1b1e,{flatShading:false,roughness:.7}),kt=M(0x26262b,{flatShading:false,roughness:.6}),tb=M(0x1d3a8a,{flatShading:false,roughness:.6}),tt=M(0x2546a8,{flatShading:false});
+ const red=M(C.red,{flatShading:false,roughness:.6}),blu=M(C.blue,{flatShading:false,roughness:.5});
+ const p=.74,STG=[0,0,.17,.27,.17,.08],xc=c=>(c-3)*p;
+ const kg1=rbox(.64,.28,.64,.12,.05),kg2=rbox(.48,.08,.48,.09,.03),kp1=rbox(.64,.28,.98,.12,.05),kp2=rbox(.48,.08,.8,.09,.03);
+ const glow=[new THREE.MeshBasicMaterial({color:0xff4fd8}),new THREE.MeshBasicMaterial({color:0x6f7bff})];
+ const pk=new THREE.Color(0xff4fd8),bu=new THREE.Color(0x6f7bff);
+ const screens=[];let wpm=38,taps=[0,0];
+ // left-half layout; the right half is its mirror. pieces: [x,z,w,d,rot]
+ const ox=xc(5)+p/2+.36,oz=-STG[5]-p*.5;
+ const TH=[[xc(3)+.12,1.34,p,p,0],[xc(4)+.2,1.38,p,p,-.12],[xc(5)+.62,1.3,p,p*1.45,-.5]];
+ const pieces=[...STG.map((s,c)=>[xc(c),-s,p,3*p,0]),[ox,oz,.74,2*p,0],...TH,[xc(4)+.3,.95,p*1.6,.5,0]];
+ for(const side of[-1,1]){const si=side<0?0:1,mx=-side;const h=G();h.position.set(cx+side*3.35,0,cz+.2);h.rotation.y=-side*.45;scene.add(h);
+  const t=G();t.rotation.z=side*.06;h.add(t);
+  // stepped outline from overlapping rounded pieces: red case, glow line, blue plate
+  for(const[x,z,w,d,r]of pieces){
+   add(rbox(w+.34,.28,d+.34,.2,.07),red,x*mx,.16,z,t).rotation.y=r*mx;
+   const g=new THREE.Mesh(rbox(w+.28,.08,d+.28,.18,.02),glow[si]);g.position.set(x*mx,.33,z);g.rotation.y=r*mx;t.add(g);
+   add(rbox(w+.2,.2,d+.2,.16,.05),blu,x*mx,.45,z,t).rotation.y=r*mx}
+  const mk=(g1,g2,m1,m2,x,z,r,c)=>{const k=G();k.position.set(x*mx,.68,z);k.rotation.y=r*mx;t.add(k);add(g1,m1,0,0,0,k);add(g2,m2,0,.17,0,k);keys.push({m:k,y:.68,tt:0,si,c});return k};
+  STG.forEach((s,c)=>{for(let r=0;r<3;r++)mk(kg1,kg2,kc,kt,xc(c),(r-1)*p-s,0,c)});
+  TH.forEach(([x,z,w,d,r],i)=>i<2?mk(kg1,kg2,tb,tt,x,z,r,6):mk(kp1,kp2,tb,tt,x,z,r,6));
+  // vertical OLED over the controller: bongo cat on the left half, WPM on the right
+  add(rbox(.6,.06,1.2,.06,.02),M(0x0d0b18),ox*mx,.6,oz,t);
+  const oled=tex(64,128,()=>{});const om=new THREE.Mesh(new THREE.PlaneGeometry(.46,.98),new THREE.MeshBasicMaterial({map:oled}));om.rotation.x=-Math.PI/2;om.position.set(ox*mx,.64,oz);t.add(om);
+  screens.push({oled,side});
  }
- updaters.push((t,dt)=>{if(Math.random()<dt*9*SPD){const k=keys[(Math.random()*keys.length)|0];k.tt=.16}for(const k of keys){k.tt=Math.max(0,k.tt-dt);k.m.position.y=k.y-(k.tt>0?.14:0)}});
+ // white TRRS cable between the halves, USB off the back
+ for(const pts of[[[cx-1.8,.55,cz-1.75],[cx-.9,.1,cz-2.8],[cx+.9,.1,cz-2.8],[cx+1.8,.55,cz-1.75]],[[cx-1.95,.55,cz-1.8],[cx-2.3,.1,cz-3.1],[cx-2.8,.06,cz-4.8],[cx-4.6,.06,cz-6.3]]]){
+  const cv=new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(...q)));add(new THREE.TubeGeometry(cv,24,.07,6),M(0xf4f4f2,{flatShading:false}),0,0,0)}
+ const drawCat=(g,tap)=>{g.fillStyle='#0d0b18';g.fillRect(0,0,64,128);g.fillStyle='#4ff0e6';g.strokeStyle='#4ff0e6';g.lineWidth=2;
+  g.beginPath();g.arc(32,70,20,Math.PI,0);g.lineTo(52,78);g.lineTo(12,78);g.closePath();g.stroke();
+  g.beginPath();g.moveTo(15,60);g.lineTo(17,44);g.lineTo(26,52);g.moveTo(38,52);g.lineTo(47,44);g.lineTo(49,60);g.stroke();
+  g.fillRect(24,62,3,3);g.fillRect(37,62,3,3);g.fillRect(31,68,2,2);
+  for(const[i,x]of[[0,18],[1,46]]){const up=tap[i]>0;g.beginPath();g.ellipse(x,up?70:80,5,up?4:3,0,0,7);g.fill()}
+  g.fillRect(4,82,56,2);g.font='700 9px Inter, sans-serif';g.fillText('BONGO',14,104);g.fillText('MODE',16,116)};
+ const drawWpm=g=>{g.fillStyle='#0d0b18';g.fillRect(0,0,64,128);g.fillStyle='#4ff0e6';g.font='700 11px Inter, sans-serif';g.fillText('WPM',16,18);g.font='700 22px Inter, sans-serif';g.textAlign='center';g.fillText(String(Math.round(wpm)),32,46);g.textAlign='left';
+  g.strokeStyle='#4ff0e6';g.lineWidth=1.5;g.strokeRect(10,56,44,60);g.fillRect(12,114-Math.min(56,wpm*.45),40,Math.min(56,wpm*.45));g.font='700 8px Inter, sans-serif';g.fillText('LAYER 1',13,126)};
+ let ot=0,wv=0;
+ updaters.push((t2,dt)=>{const near=started&&roverD(cx,cz)<11;
+  // idle typing; a fast, rippling flurry when the rover visits
+  if(Math.random()<dt*(near?34:8)*SPD){const k=keys[(Math.random()*keys.length)|0];k.tt=.13;taps[k.si]=.12}
+  if(near){wv+=dt*7*SPD;for(const k of keys){const q=Math.sin(wv-k.c*1.1);if(q>.97&&k.tt<=0)k.tt=.1}}
+  for(const k of keys){k.tt=Math.max(0,k.tt-dt);k.m.position.y=k.y-(k.tt>0?.12:0)}
+  taps[0]-=dt;taps[1]-=dt;wpm+=((near?118:38+Math.sin(t2*.7)*8)-wpm)*Math.min(1,dt*1.5);
+  const mix=Math.sin(t2*1.2*SPD)*.5+.5;glow[0].color.copy(pk).lerp(bu,mix*.6);glow[1].color.copy(bu).lerp(pk,mix*.6);
+  ot-=dt;if(ot<0){ot=.07;for(const s of screens){if(s.side<0)drawCat(s.oled.g,taps);else drawWpm(s.oled.g);s.oled.needsUpdate=true}}});
 }
 
 /* spider quadruped (crawler), the cute version */
