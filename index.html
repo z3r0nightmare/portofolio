@@ -872,23 +872,46 @@ function gear(z,m,h,internal,outer){
 {
  const [cx,cz]=P('bearing');col(cx-1,cz,3.4);col(cx+4.4,cz,1);
  const g=G();g.position.set(cx-1,3.3,cz);scene.add(g);
- const ann=(R1,R2,d)=>{const s=new THREE.Shape();s.absarc(0,0,R2,0,Math.PI*2,false);const h=new THREE.Path();h.absarc(0,0,R1,0,Math.PI*2,true);s.holes.push(h);const geo=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:40});geo.translate(0,0,-d/2);return geo};
- add(ann(2.5,3.0,.9),M(C.white),0,0,0,g);
- const inner=G();g.add(inner);add(ann(.75,1.6,.9),M(C.steel,{metalness:.5,roughness:.35}),0,0,0,inner);
- add(cyl(.75,.75,5,20).rotateX(Math.PI/2),M(C.yellow),0,0,-1.6,inner);
- const cage=G();g.add(cage);for(let i=0;i<9;i++){const a=i/9*Math.PI*2;add(new THREE.SphereGeometry(.42,12,10),M(C.ink,{flatShading:false,metalness:.3,roughness:.3}),Math.cos(a)*2.05,Math.sin(a)*2.05,0,cage)}
- add(box(4.2,.5,1.4),M(C.ink),cx-1,.25,cz);add(box(.5,3.4,1.1),M(C.ink),cx-1-2.75,1.7,cz-.2);add(box(.5,3.4,1.1),M(C.ink),cx-1+2.75,1.7,cz-.2);
- add(box(2.2,2.2,2.2),M(C.teal),cx-1,1.6,cz-4.4);
- add(box(.5,.35,.5),M(C.blue),cx-1,6.45,cz);
- const wave=tex(512,220,()=>{});const buf=new Array(140).fill(0);
- const pm=new THREE.Mesh(new THREE.PlaneGeometry(5,2.15),new THREE.MeshBasicMaterial({map:wave}));pm.position.set(cx+4.6,3.4,cz+.4);pm.rotation.y=-.35;scene.add(pm);
- add(box(.25,2.4,.25),M(C.ink),cx+4.6,1.2,cz+.2);
- let acc=0;
- updaters.push((t,dt)=>{inner.rotation.z=-t*2.4*SPD;cage.rotation.z=-t*.95*SPD;
-  acc+=dt;if(acc<.05)return;acc=0;buf.shift();buf.push(Math.sin(t*23)*.45+Math.sin(t*61)*.25+(Math.random()-.5)*.35+(Math.sin(t*.7)>.85?Math.sin(t*140)*.7:0));
-  const c=wave.g;c.fillStyle='#0d1020';c.fillRect(0,0,512,220);c.fillStyle='#fff';c.font='600 24px Inter, sans-serif';c.fillText('Vibration · live demo signal',22,38);
-  c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=1;for(let i=1;i<4;i++){c.beginPath();c.moveTo(22,60+i*35);c.lineTo(490,60+i*35);c.stroke()}
-  c.strokeStyle='#ffc928';c.lineWidth=3;c.beginPath();buf.forEach((v,i)=>{const x=22+i*(468/139),y=130-v*55;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();wave.needsUpdate=true});
+ const ann=(R1,R2,d)=>{const s=new THREE.Shape();s.absarc(0,0,R2,0,Math.PI*2,false);const h=new THREE.Path();h.absarc(0,0,R1,0,Math.PI*2,true);s.holes.push(h);const geo=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:2,curveSegments:48});geo.translate(0,0,-d/2);return geo};
+ const stl=M(0xd4d7dc,{metalness:.25,roughness:.35,flatShading:false}),chr=M(0xf4f5f7,{metalness:.3,roughness:.18,flatShading:false}),brs=M(0xd9b45a,{metalness:.25,roughness:.4,flatShading:false});
+ // deep-groove ball bearing: steel races, chrome balls, brass cage
+ add(ann(2.5,3.0,.9),stl,0,0,0,g);
+ const inner=G();g.add(inner);add(ann(.75,1.6,.9),stl,0,0,0,inner);
+ add(cyl(.72,.72,5.4,24).rotateX(Math.PI/2),M(C.steel,{metalness:.6,roughness:.3,flatShading:false}),0,0,-1.8,inner);
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2;add(box(.14,.5,.06),M(C.ink),Math.cos(a)*1.2,Math.sin(a)*1.2,.48,inner).rotation.z=a}
+ const cage=G();g.add(cage);for(let i=0;i<9;i++){const a=i/9*Math.PI*2;add(new THREE.SphereGeometry(.42,16,12),chr,Math.cos(a)*2.05,Math.sin(a)*2.05,0,cage)}
+ for(const z of[-.36,.36])add(ann(1.85,2.25,.04),brs,0,0,z,cage);
+ // pillow-block stand, motor + coupling, accelerometer on top
+ add(rbox(4.2,.5,1.4,.15,.06),M(C.ink),cx-1,.25,cz);add(rbox(.5,3.4,1.1,.1,.04),M(C.ink),cx-1-2.75,1.7,cz-.2);add(rbox(.5,3.4,1.1,.1,.04),M(C.ink),cx-1+2.75,1.7,cz-.2);
+ add(rbox(2.2,2.2,2.2,.3,.08),M(C.teal,{flatShading:false}),cx-1,2.2,cz-4.6);add(rbox(2.3,.5,1.6,.15,.05),M(C.ink),cx-1,.25,cz-4.6);
+ for(let i=0;i<4;i++)add(box(2.24,.08,.1),M(0x139484),cx-1,2.2+(i-1.5)*.4,cz-3.48);
+ const cpl=add(cyl(.55,.55,.7,20).rotateX(Math.PI/2),M(C.ink,{flatShading:false}),cx-1,3.3,cz-3.2);
+ add(rbox(.6,.35,.6,.08,.03),M(C.blue,{flatShading:false}),cx-1,6.45,cz);const sled=add(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0x4cff7a}),cx-1+.18,6.66,cz+.18);
+ // Raspberry Pi on a little pedestal, cable from the sensor, MQTT packets to the dashboard
+ add(rbox(1.2,1.2,1,.12,.05),M(C.ink),cx+2.2,.6,cz-2);add(rbox(1.5,.1,1,.08,.03),M(0x2e8a4a,{flatShading:false}),cx+2.2,1.26,cz-2);
+ add(box(.42,.1,.42),M(0x222226),cx+2.1,1.36,cz-2);for(const[x,z]of[[1.6,-2.3],[1.6,-1.7]])add(box(.3,.25,.3),M(C.steel,{metalness:.5}),cx+x+1.2,1.42,cz+z);
+ {const cv=new THREE.CatmullRomCurve3([[cx-1,6.5,cz-.3],[cx+.6,6.8,cz-1.2],[cx+2.2,3.2,cz-2.2],[cx+2.2,1.35,cz-2.3]].map(p=>new THREE.Vector3(...p)));add(new THREE.TubeGeometry(cv,30,.04,6),M(C.ink),0,0,0).castShadow=false}
+ const arc=new THREE.QuadraticBezierCurve3(new THREE.Vector3(cx+2.2,1.5,cz-2),new THREE.Vector3(cx+3.8,4.6,cz-1),new THREE.Vector3(cx+4.4,3.4,cz+.3));
+ const pk=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshBasicMaterial({color:C.teal}));m.visible=false;scene.add(m);pk.push({m,u:-1})}
+ const wave=tex(512,256,()=>{});const buf=new Array(140).fill(0);
+ const pm=new THREE.Mesh(new THREE.PlaneGeometry(5,2.5),new THREE.MeshBasicMaterial({map:wave}));pm.position.set(cx+4.6,3.5,cz+.4);pm.rotation.y=-.35;scene.add(pm);
+ add(rbox(5.3,.15,2.8,.15,.05).clone().rotateX(Math.PI/2),M(C.ink),cx+4.64,3.5,cz+.29).rotation.y=-.35;
+ add(rbox(.25,2.4,.25,.06,.03),M(C.ink),cx+4.6,1.2,cz+.2);
+ let acc=0,nk=0,ang=0,ca=0,pt=0,pi2=0;
+ updaters.push((t,dt)=>{const near=started&&roverD(cx,cz)<10;nk+=((near?1:0)-nk)*Math.min(1,dt*2);
+  ang+=dt*(2.4+nk*5)*SPD;inner.rotation.z=-ang;cpl.rotation.z=-ang;ca=ang*.4;cage.rotation.z=-ca;
+  g.position.y=3.3+Math.sin(t*60)*.01*nk;
+  sled.visible=((t*(2+nk*6))%1)<.5;
+  pt-=dt;if(pt<0){pt=.7-nk*.45;const p=pk[pi2++%pk.length];p.u=0;p.m.visible=true}
+  for(const p of pk)if(p.u>=0){p.u+=dt*(.8+nk*.8);if(p.u>=1){p.u=-1;p.m.visible=false}else p.m.position.copy(arc.getPoint(p.u))}
+  acc+=dt;if(acc<.05)return;acc=0;const amp=1+nk*.8;buf.shift();buf.push((Math.sin(t*23)*.45+Math.sin(t*61)*.25+(Math.random()-.5)*.35+(Math.sin(t*.7)>.85?Math.sin(t*140)*.7:0))*amp);
+  const c=wave.g;c.fillStyle='#0d1020';c.fillRect(0,0,512,256);c.fillStyle='#fff';c.font='600 24px Inter, sans-serif';c.fillText('Vibration · live demo signal',22,36);
+  c.fillStyle=((t*2)%1)<.6?'#ff4f4f':'#5a2020';c.beginPath();c.arc(470,28,7,0,7);c.fill();c.fillStyle='#9aa';c.font='600 14px Inter, sans-serif';c.fillText('MQTT',420,33);
+  c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=1;for(let i=1;i<4;i++){c.beginPath();c.moveTo(22,52+i*30);c.lineTo(490,52+i*30);c.stroke()}
+  c.strokeStyle='#ffc928';c.lineWidth=3;c.beginPath();buf.forEach((v,i)=>{const x=22+i*(468/139),y=112-v*45;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();
+  c.fillStyle='#9aa';c.font='600 14px Inter, sans-serif';c.fillText('Spectrum',22,190);
+  for(let i=0;i<28;i++){const h=(Math.abs(Math.sin(i*1.7+t*.5))*.3+(i===5||i===13?.7:0)+Math.random()*.15)*44*amp;c.fillStyle=i===5||i===13?'#18b6a4':'#4a5a7a';c.fillRect(100+i*14,240-h,10,h)}
+  wave.needsUpdate=true});
 }
 
 /* simulation lab */
