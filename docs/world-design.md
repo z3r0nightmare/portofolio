@@ -8,11 +8,19 @@ This doc replaces the flat ±66 square build plate with a small round planet the
 
 The world is a **tiny 3D-printed planet**, about the size of a city block. Faint latitude lines on the ground read as print layer lines, so from far away the planet looks like a print on the bed. The red rover drives on it in any direction and never hits a wall. Stations sit on small flat **build plates** sliced into the curve, grouped into regions. Each region has one tall **landmark** that pokes over the horizon, so you can steer toward it before you can see the station. Roads are dotted lines like slicer **travel moves**. At the south pole the planet is still unfinished: the last layers are missing, the infill shows, and a giant hotend hovers over it, printing. That is where future builds go.
 
-## Design rules (unchanged)
+## Look: neon sakura (owner's direction, 2026-11-29)
 
-- Minimal and clean. Off-white planet (`#f9f9f7` ground on `#f3f3f0` sky) with a barely visible grid. Dark mode is the same planet on charcoal (`#121214`), with faint white stars at most. Never blue, never all orange, never blueprint.
-- Colour lives in the projects. A region may use its accent colour only on its landmark tip, its plate rims and its menu dot. Accents are the owner's filament colours.
-- The UI stays black and white.
+This replaces the earlier "minimal off-white, colour only in projects" rule. The owner's reference board: Mount Fuji over a lake framed by cherry blossom, layered hazy ridges, rainy and snowy neon streets in Japan and Korea, and bold poster colour blocking. Use these only as mood. Don't copy any specific artwork, character or robot design.
+
+- **Two modes, day and night.** Day is the light theme and night is the dark theme. The OS setting picks the first one, and a sun / moon button in the HUD switches. Switching eases over about 2 s: the sun sets behind the ridges as the moon rises, and the stars fade in.
+- **Day:** sky from soft blue to a peach-pink haze, a warm sun with a glow, a pale ground with sakura-pink plate rims, red paper lanterns.
+- **Night:** sky from indigo to a magenta glow, a pale moon, stars, deep violet ground. Plates show a cyan neon grid with pink neon rims, road dots glow pink, lanterns and kanji signs glow, blossoms glow faintly. Keep it violet and magenta, not the flat heavy-blue blueprint look the owner rejected.
+- **Horizon backdrop:** painted silhouettes beyond the planet's edge, attached to the camera: three hazy ridges and Mount Fuji with its snowcap, slightly right of centre.
+- **Sakura:** groves of low-poly cherry trees, mostly hugging the plates, with petal patches under them and petals falling around the rover. Trees are solid, so you can't drive through them.
+- **Neon kanji pylons** are each region's placeholder landmark: a tall black mast with a vertical sign (Hub 起点, Robot Yard ロボ, Electronics Bench 電子, Lab 研究, Career Hall 経歴, Harbour 港, Showtime 劇場, Park 公園, Post 郵便, Frontier 未来) and a glowing tip in the region's neon colour (`NEON` in the code).
+- **Paper lanterns** on posts beside the roads.
+- Projects keep the owner's real filament colours (red PLA `#e63b2e`, yellow `#ffc928`, blue `#2f6bff`, black). The HUD and cards stay black-and-white glass.
+- Code: everything lives in the `look` section of `index.html`. `applyTod(n)` blends every day and night colour, and `tint` / `glows` list what changes. A new mesh that should change between day and night registers there with `tintC(material, 'color', dayHex, nightHex)`.
 
 ## Map
 
@@ -80,8 +88,8 @@ So the sibling session restyling station models can keep editing station blocks 
 - **Page view** is unchanged. It is built from `group`, not position. Optionally order its sections in region order later.
 - **WebGL fallback** is unchanged.
 - **Mobile.** Same joystick and collapsing card. The Planet view button is the main way to travel on phones. Portrait keeps the `port` camera pull-back. The landmarks need to read at phone size, so keep them chunky. Performance: one sphere of about 96×64 segments, shadows only near the rover, and the existing plan to drop shadows on small screens.
-- **Dark mode.** The `theme()` function also recolours the planet, plates, roads (emissive dash) and landmarks. Optional faint white stars on the charcoal sky.
-- **Reduced motion.** No camera roll, slower hotend and spotlights, and the autopilot drives at reduced speed (it already uses `SPD`).
+- **Day and night.** See "Look" above. `theme()` sets the target mode and `applyTod()` blends the colours.
+- **Reduced motion.** Fewer, slower petals, a near-instant day/night switch, a slower hotend and spotlights, and the autopilot drives at reduced speed (it already uses `SPD`).
 
 ## Transitions between regions
 

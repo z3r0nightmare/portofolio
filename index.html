@@ -10,9 +10,9 @@
 <style>
 /*
 VOICE: a maker's playground — confident, playful, precise; few words, real specs.
-IDEA: a clean white workbench / build plate; the colour lives only in the projects, like fresh prints in my real filament colours (red PLA, yellow, black, blue servos).
+IDEA: a tiny 3D-printed planet in a neon-sakura Japan: Mount Fuji on the horizon, sakura groves, kanji neon pylons and paper lanterns; day (sun) and night (moon, neon glow). Projects keep the real filament colours.
 PICTURE: full-screen low-poly world with working machines (gears at true 9:27:63 ratio, a trotting quadruped, a CoreXY printing layers).
-COLOUR and TYPE: off-white plate, black type and UI; each station owns one colour (its ring, card dot) so the world reads like a gallery of parts; Unbounded + Inter.
+COLOUR and TYPE: day = soft sky blue to peach haze, sakura pinks; night = indigo to magenta sky with pink/cyan neon. UI stays black and white glass; Unbounded + Inter.
 LAYOUT: world fills the screen; one floating card per stop (bottom sheet on phones); a full "page view" for recruiters.
 */
 :root{color-scheme:light dark;
@@ -26,6 +26,7 @@ body{margin:0;background:var(--plate);color:var(--ink);font:16px/1.55 Inter,syst
 h1,h2,h3,.disp{font-family:Unbounded,"Arial Black",sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
 button,a.btn{font:600 15px/1 Inter,sans-serif;border:0;cursor:pointer;min-height:44px;padding:0 18px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
 button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#tod{padding:0 13px}
 .pri{background:var(--ink);color:var(--bg)}.sec{background:var(--card);color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.08)}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 /* loader + intro */
@@ -130,7 +131,7 @@ footer{font-size:14px;color:var(--soft)}
 
 <div id="top" class="hud">
  <button class="brand" id="home" aria-label="Drive back to start">secr0ti</button>
- <div class="row"><button class="sec" id="places" aria-expanded="false">Places</button><button class="sec" data-page>Page<span class="hidesm"> view</span></button></div>
+ <div class="row"><button class="sec" id="tod" aria-label="Switch to night"></button><button class="sec" id="places" aria-expanded="false">Places</button><button class="sec" data-page>Page<span class="hidesm"> view</span></button></div>
 </div>
 <nav id="menu" aria-label="Places"></nav>
 <aside id="card" aria-live="polite"></aside>
@@ -900,18 +901,122 @@ for(const ch of facets){const g=new THREE.CircleGeometry(ch.pr-.05,72),uv=g.attr
  const rim=new THREE.Mesh(new THREE.RingGeometry(ch.pr-.16,ch.pr,96),rimMat);rim.rotation.x=-Math.PI/2;rim.position.y=.02;ch.anchor.add(rim)}
 // roads: dotted "travel moves" between regions, skipped over the plates
 const dotMat=new THREE.MeshStandardMaterial({color:0xcfcfc9,roughness:1});
-{const pts=[],RG=Object.fromEntries(REGIONS.map(g=>[g.id,g]));
+const roadPts=[];
+{const pts=roadPts,RG=Object.fromEntries(REGIONS.map(g=>[g.id,g]));
  for(const[a,b,alongLat]of ROADS){const A=RG[a],B=RG[b];let lonA=Math.abs(A.lat)===90?B.lon:A.lon,lonB=Math.abs(B.lat)===90?A.lon:B.lon;let dl=((lonB-lonA+540)%360)-180;
   const ang=Math.acos(Math.max(-1,Math.min(1,A.n.dot(B.n))));const L=alongLat?Math.abs(dl)*Math.PI/180*Math.cos(A.lat*Math.PI/180)*RP:ang*RP;const N=Math.ceil(L/1.6);
   for(let i=1;i<N;i++){const t=i/N;const u=alongLat?geoVec(A.lat,lonA+dl*t):A.lat===90||A.lat===-90||B.lat===90||B.lat===-90?geoVec(A.lat+(B.lat-A.lat)*t,lonA+dl*t):A.n.clone().lerp(B.n,t).normalize();
    if(facets.some(c=>u.dot(c.n)>Math.cos((c.pr+1.2)/RP)))continue;pts.push(u)}}
  const im=new THREE.InstancedMesh(cyl(.24,.24,.06,10),dotMat,pts.length),mx=new THREE.Matrix4(),q=new THREE.Quaternion();
  pts.forEach((u,i)=>{q.setFromUnitVectors(UP,u);mx.compose(u.clone().multiplyScalar(surf(u).r+.02),q,new THREE.Vector3(1,1,1));im.setMatrixAt(i,mx)});im.receiveShadow=true;planet.add(im)}
-// landmarks (placeholders until each region gets its own): a tall mast with the region's colour on top
+/* ---------- look: neon sakura, day and night (see docs/world-design.md) ---------- */
+// tod: 0 = day, 1 = night. theme() sets todT; an updater eases tod toward it, so the sun sets as the moon rises.
+let tod=dark()?1:0,todT=tod;
+let seed=20261129;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const NEON={hub:'#ffd23f',yard:'#ff3b6b',bench:'#3bd5ff',lab:'#30f0c8',career:'#b18cff',harbour:'#5ec8ff',show:'#ff8a2a',park:'#ff8fd0',post:'#ffb04a',frontier:'#f4f0ff'};
+const KANJI={hub:'起点',yard:'ロボ',bench:'電子',lab:'研究',career:'経歴',harbour:'港',show:'劇場',park:'公園',post:'郵便',frontier:'未来'};
+const tint=[];const tintC=(mat,key,day,night)=>tint.push([mat,key,new THREE.Color(day),new THREE.Color(night)]);
+const glowT=tex(128,128,(g,W)=>{const r=g.createRadialGradient(W/2,W/2,0,W/2,W/2,W/2);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,W,W)});
+const glowM=(c,o)=>new THREE.SpriteMaterial({map:glowT,color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+const glows=[];// [material, day opacity, night opacity]
+
+// sky: a screen-space gradient behind everything
+const SKY=[[0,'#86b8e6','#0c0a20'],[.28,'#c4def2','#221849'],[.5,'#f6dce3','#4e2468'],[1,'#fbe8e0','#7a2f6e']];
+const skyT=tex(4,256,()=>{});
+function paintSky(n){const g=skyT.g,gr=g.createLinearGradient(0,0,0,256),a=new THREE.Color(),b=new THREE.Color();for(const[s,d,nn]of SKY)gr.addColorStop(s,'#'+a.set(d).lerp(b.set(nn),n).getHexString());g.fillStyle=gr;g.fillRect(0,0,4,256);skyT.needsUpdate=true}
+scene.background=skyT;scene.fog=new THREE.Fog(0xf3e3e6,70,165);
+
+// backdrop painted beyond the planet's edge: hazy ridges, Mount Fuji, sun, moon and stars ride with the camera
+sceneAdd(camera);const back=G();camera.add(back);
+const flatM=(d,n)=>{const m=new THREE.MeshBasicMaterial({color:d,fog:false,depthWrite:true});tintC(m,'color',d,n);return m};
+function ridge(z,y0,amp,seedOff,d,n){const sh=new THREE.Shape();sh.moveTo(-260,-120);for(let x=-260;x<=260;x+=8){const h=y0+amp*(.55*Math.sin(x*.021+seedOff)+.3*Math.sin(x*.057+seedOff*2.3)+.15*Math.sin(x*.13+seedOff*5));sh.lineTo(x,h)}sh.lineTo(260,-120);const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),flatM(d,n));m.position.z=z;back.add(m)}
+ridge(-226,30,9,1.3,'#b9c9dd','#3a2c5e');
+{const f=G();f.position.set(34,16,-218);back.add(f);
+ const P2=[[-150,-90],[-70,-12],[-40,12],[-20,32],[-9,46],[9,46],[20,32],[40,12],[70,-12],[150,-90]];
+ const sh=new THREE.Shape();sh.moveTo(...P2[0]);P2.slice(1).forEach(p=>sh.lineTo(...p));f.add(new THREE.Mesh(new THREE.ShapeGeometry(sh),flatM('#7f97bb','#3d3168')));
+ const cap=new THREE.Shape();[[-24,27],[-9,46],[9,46],[24,27],[17,22],[12,28],[6,20],[1,27],[-5,21],[-11,28],[-17,22]].forEach((p,i)=>i?cap.lineTo(...p):cap.moveTo(...p));
+ const cm=new THREE.Mesh(new THREE.ShapeGeometry(cap),flatM('#ffffff','#cfc6ee'));cm.position.z=.5;f.add(cm)}
+ridge(-208,18,7,4.1,'#a9bcd4','#2d2350');ridge(-200,6,6,7.7,'#9fb3cc','#241c42');
+const sunG=G(),moonG=G();back.add(sunG,moonG);
+{const s=new THREE.Mesh(new THREE.CircleGeometry(11,40),new THREE.MeshBasicMaterial({color:0xfff1d6,fog:false}));sunG.add(s);const h=new THREE.Sprite(glowM(0xffc9a0,.85));h.scale.set(90,90,1);sunG.add(h);
+ const mt=tex(128,128,(g,W)=>{g.fillStyle='#f3f0ff';g.beginPath();g.arc(64,64,62,0,7);g.fill();g.fillStyle='rgba(150,140,200,.22)';for(const[x,y,r]of[[44,48,12],[80,40,8],[72,82,15],[40,86,7],[92,70,6]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}});
+ const m=new THREE.Mesh(new THREE.CircleGeometry(8,40),new THREE.MeshBasicMaterial({map:mt,transparent:true,fog:false}));moonG.add(m);const mh=new THREE.Sprite(glowM(0xb8a8ff,.7));mh.scale.set(60,60,1);moonG.add(mh)}
+const starP=[];for(let i=0;i<260;i++)starP.push((rnd()-.5)*520,-20+rnd()*120,-238);
+const starG=new THREE.BufferGeometry();starG.setAttribute('position',new THREE.Float32BufferAttribute(starP,3));
+const starM=new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false});back.add(new THREE.Points(starG,starM));
+function placeSky(n){const hw=236*Math.tan(19*Math.PI/180)*camera.aspect;sunG.position.set(-hw*.55+14*n,-44+100*(1-n),-236);moonG.position.set(hw*.5-12*(1-n),-44+98*n,-236);starM.opacity=Math.max(0,n*1.2-.2)}
+
+// neon kanji pylons: each region's landmark (placeholder shape until its area session)
 const landmarks=[];
 for(const g of REGIONS){const u=expMap(g.n,g.F,...g.lm),F=frameAt(u),lm=G();lm.position.copy(u).multiplyScalar(surf(u).r-.05);lm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.X,F.Y,F.Z));planet.add(lm);
- add(cyl(.55,1,.9,12),M(C.ink),0,.45,0,lm);add(cyl(.2,.2,13,10),M(C.ink),0,7,0,lm);const tip=add(new THREE.SphereGeometry(1,16,12),M(g.c===C.ink?0xffffff:g.c),0,13.6,0,lm);
- landmarks.push({g,tip});colliders.push({p:u.clone().multiplyScalar(RP),r:1})}
+ const neon=NEON[g.id],ch=[...KANJI[g.id]];
+ add(cyl(.55,1,.9,12),M(C.ink),0,.45,0,lm);add(cyl(.2,.2,14,10),M(C.ink),0,7,0,lm);
+ const st=tex(128,128*Math.max(2,ch.length)+64,(q,W,H)=>{q.fillStyle='#120e1e';q.fillRect(0,0,W,H);q.strokeStyle=neon;q.lineWidth=7;q.shadowColor=neon;q.shadowBlur=18;q.strokeRect(10,10,W-20,H-20);
+  q.fillStyle='#fff';q.font='700 92px "Yu Gothic","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';q.textAlign='center';q.textBaseline='middle';const step=(H-64)/ch.length;ch.forEach((c,i)=>{q.shadowBlur=24;q.fillText(c,W/2,32+step*(i+.5))})});
+ const hgt=2.2*Math.max(2,ch.length)*.55+1.2,sm=new THREE.MeshBasicMaterial({map:st});
+ const board=add(box(1.9,hgt,.3),M(0x120e1e),1.25,10.6-hgt/2,0,lm);
+ for(const s of[-1,1]){const f=new THREE.Mesh(new THREE.PlaneGeometry(1.75,hgt-.12),sm);f.position.set(1.25,10.6-hgt/2,s*.16);if(s<0)f.rotation.y=Math.PI;lm.add(f)}
+ const tip=add(new THREE.SphereGeometry(.85,16,12),new THREE.MeshBasicMaterial({color:neon}),0,14.4,0,lm);
+ const h=new THREE.Sprite(glowM(neon,.2));h.scale.set(9,13,1);h.position.set(1.25,10.6-hgt/2,0);lm.add(h);glows.push([h.material,.12,.75]);
+ const h2=new THREE.Sprite(glowM(neon,.2));h2.scale.set(6,6,1);h2.position.set(0,14.4,0);lm.add(h2);glows.push([h2.material,.2,.9]);
+ landmarks.push({g,tip,u});colliders.push({p:u.clone().multiplyScalar(RP),r:1})}
+
+// sakura groves, mostly hugging the plates
+const near=(u,list,d)=>{const c=Math.cos(d/RP);for(const p of list)if(p.dot(u)>c)return true;return false};
+const facetNear=(u,m)=>facets.some(c=>u.dot(c.n)>Math.cos((c.pr+m)/RP));
+const trees=[],lmU=landmarks.map(l=>l.u);
+for(let i=0;i<9000&&trees.length<150;i++){const u=new THREE.Vector3(rnd()*2-1,rnd()*2-1,rnd()*2-1);const l=u.lengthSq();if(l>1||l<.01)continue;u.normalize();
+ if(facetNear(u,2.4)||(!facetNear(u,13)&&rnd()<.8)||near(u,roadPts,2.6)||near(u,lmU,4)||near(u,trees.map(t=>t.u),3.4))continue;trees.push({u,s:.75+rnd()*.6,r:rnd()*6.283})}
+{const n=trees.length,BL=[[0,2.75,0,1.25],[.85,2.35,.3,.95],[-.8,2.45,-.35,1],[.15,3.25,-.55,.85],[.25,2.25,.85,.8]];
+ const trunk=new THREE.InstancedMesh(cyl(.17,.3,2.5,6).translate(0,1.25,0),M(0x3a2a30),n);
+ const blM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,flatShading:true,emissive:0xff4f9e,emissiveIntensity:0});
+ const bl=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),blM,n*BL.length);
+ const petM=new THREE.MeshBasicMaterial({color:0xf7bfd3,transparent:true,opacity:.6,depthWrite:false});tintC(petM,'color',0xf7bfd3,0x8a3a7a);
+ const pet=new THREE.InstancedMesh(new THREE.CircleGeometry(2.4,18).rotateX(-Math.PI/2),petM,n);
+ const PINK=[0xffc2d6,0xff9fc0,0xfbd3e0,0xff86b0].map(c=>new THREE.Color(c));
+ const m=new THREE.Matrix4(),q=new THREE.Quaternion(),q2=new THREE.Quaternion(),o=new THREE.Matrix4(),v=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);let k=0;
+ trees.forEach((t,i)=>{q.setFromUnitVectors(UP,t.u).multiply(q2.setFromAxisAngle(UP,t.r));const base=t.u.clone().multiplyScalar(surf(t.u).r-.05);
+  m.compose(base,q,v.set(t.s,t.s,t.s));trunk.setMatrixAt(i,m);
+  o.compose(base.clone().addScaledVector(t.u,.04),q,one);pet.setMatrixAt(i,o);
+  for(const[x,y,z,r]of BL){o.compose(v.set(x,y,z),q2.identity(),new THREE.Vector3(r,r*.82,r));bl.setMatrixAt(k,m.clone().multiply(o));bl.setColorAt(k,PINK[(k*7+i)%4]);k++}
+  colliders.push({p:t.u.clone().multiplyScalar(RP),r:.55})});
+ trunk.castShadow=bl.castShadow=true;bl.receiveShadow=true;pet.renderOrder=1;planet.add(trunk,bl,pet);tint.push([blM,'emissiveIntensity',0,.2])}
+
+// paper lanterns beside the roads
+{const L=[],stepN=10;for(let i=0;i+1<roadPts.length;i+=stepN){const a=roadPts[i],b=roadPts[i+1];if(a.dot(b)<Math.cos(3/RP))continue;
+  const side=new THREE.Vector3().crossVectors(a,b.clone().sub(a)).normalize(),s=(i/stepN)%2?1:-1;
+  const w=a.clone().addScaledVector(side,s*1.7/RP).normalize();if(facetNear(w,1)||near(w,trees.map(t=>t.u),1.5))continue;L.push(w)}
+ const post=new THREE.InstancedMesh(cyl(.07,.07,2.6,6).translate(0,1.3,0),M(C.ink),L.length);
+ const lanM=new THREE.MeshBasicMaterial({color:0xe2483b});tintC(lanM,'color',0xd9473c,0xff6a4a);
+ const lan=new THREE.InstancedMesh(cyl(.34,.34,.62,10).translate(0,2.75,0),lanM,L.length);
+ const hp=[],m=new THREE.Matrix4(),q=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1);
+ L.forEach((u,i)=>{q.setFromUnitVectors(UP,u);const p=u.clone().multiplyScalar(surf(u).r-.03);m.compose(p,q,one);post.setMatrixAt(i,m);lan.setMatrixAt(i,m);hp.push(...p.clone().addScaledVector(u,2.75).toArray());colliders.push({p:u.clone().multiplyScalar(RP),r:.3})});
+ const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(hp,3));
+ const hm=new THREE.PointsMaterial({map:glowT,color:0xff7a55,size:4.2,transparent:true,opacity:.1,blending:THREE.AdditiveBlending,depthWrite:false});
+ post.castShadow=true;planet.add(post,lan,new THREE.Points(hg,hm));glows.push([hm,.0,.85])}
+
+// falling petals around the rover
+{const N=reduce?60:170,pos=new Float32Array(N*3),sp=[];for(let i=0;i<N;i++){pos.set([(rnd()-.5)*64,rnd()*20,(rnd()-.5)*56],i*3);sp.push(.6+rnd()*.9,rnd()*6.28)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ const pt=tex(64,64,(q,W)=>{q.fillStyle='#ffd0e0';q.beginPath();q.ellipse(W/2,W/2,26,14,.6,0,7);q.fill()});
+ const pm=new THREE.PointsMaterial({map:pt,size:.55,transparent:true,depthWrite:false,color:0xffffff});tintC(pm,'color',0xffffff,0xff9ccf);
+ sceneAdd(new THREE.Points(g,pm));
+ updaters.push((t,dt)=>{const k=reduce?.35:1;for(let i=0;i<N;i++){const j=i*3;pos[j+1]-=sp[i*2]*dt*k;pos[j]+=Math.sin(t*.9+sp[i*2+1])*dt*.9*k-S.v*Math.sin(V.h)*dt*.15;pos[j+2]+=dt*.35*k-S.v*Math.cos(V.h)*dt*.15;
+  if(pos[j+1]<0){pos[j+1]=18+rnd()*3;pos[j]=(rnd()-.5)*64;pos[j+2]=(rnd()-.5)*56}if(pos[j]>32)pos[j]-=64;if(pos[j]<-32)pos[j]+=64;if(pos[j+2]>28)pos[j+2]-=56;if(pos[j+2]<-28)pos[j+2]+=56}g.attributes.position.needsUpdate=true})}
+
+// planet surfaces, plates, roads and lights between day and night
+tintC(planetMat,'color',0xe9e2df,0x1c1730);tintC(planetMat,'emissive',0xffffff,0xb46bff);tint.push([planetMat,'emissiveIntensity',0,.07]);
+tintC(groundMat,'color',0xf5f0ee,0x1a1528);tintC(groundMat,'emissive',0xffffff,0x6fe3ff);tint.push([groundMat,'emissiveIntensity',0,.22]);
+tintC(rimMat,'color',0xeccbd6,0xff4fb0);
+tintC(dotMat,'color',0xd9c8cf,0x2a2040);tintC(dotMat,'emissive',0x000000,0xff4fb0);tint.push([dotMat,'emissiveIntensity',0,.9]);
+tintC(hemi,'color',0xeef3ff,0x6c5cc0);tintC(hemi,'groundColor',0xf3dde6,0x2a1838);tint.push([hemi,'intensity',.62,.5]);
+tintC(sun,'color',0xfff0e0,0xaab4ff);tint.push([sun,'intensity',.85,.38]);
+tintC(scene.fog,'color',0xf4e2e6,0x2b1d4a);
+tint.push([head1,'intensity',0,2.4],[lensM,'emissiveIntensity',0,1.2]);
+function applyTod(n){for(const[o,k,a,b]of tint){if(a instanceof THREE.Color)o[k].copy(a).lerp(b,n);else o[k]=a+(b-a)*n}
+ for(const[m,a,b]of glows)m.opacity=a+(b-a)*n;paintSky(n);placeSky(n);
+ document.body.style.background='#'+new THREE.Color(0xf4e2e6).lerp(new THREE.Color(0x15111f),n).getHexString()}
+updaters.push((t,dt)=>{if(tod===todT){placeSky(tod);return}tod+=(todT-tod)*Math.min(1,dt*(reduce?6:1.5));if(Math.abs(tod-todT)<.003)tod=todT;applyTod(tod)});
 // colliders: built in flat coords; give each a planet-local point in the chart it belongs to
 for(const c of colliders)if(!c.p)c.p=chartPt(chartNear(c.x,c.z),c.x,c.z);
 for(const c of colliders)c.un=c.p.clone().normalize();
@@ -955,13 +1060,11 @@ card.addEventListener('click',e=>{if(e.target.closest('[data-more]')){const o=ca
 
 /* theme */
 function dark(){const t=document.documentElement.dataset.theme;return t==='dark'?true:t==='light'?false:matchMedia('(prefers-color-scheme: dark)').matches}
-function theme(){const d=dark();const bg=d?0x121214:0xf3f3f0;scene.background=new THREE.Color(bg);scene.fog=new THREE.Fog(bg,70,150);
- groundMat.color.setHex(d?0x1b1b1e:0xf9f9f7);groundMat.emissiveIntensity=d?.09:0;
- planetMat.color.setHex(d?0x18181b:0xf6f6f3);planetMat.emissiveIntensity=d?.05:0;rimMat.color.setHex(d?0x2e2e34:0xdadad4);dotMat.color.setHex(d?0x3a3a42:0xcfcfc9);
- hemi.intensity=d?.38:.66;hemi.color.setHex(d?0xc8ccff:0xffffff);hemi.groundColor.setHex(d?0x1a1a20:0xe9e9e4);
- sun.intensity=d?.5:.8;sun.color.setHex(d?0xdfe3ff:0xffffff);head1.intensity=d?2.2:0;lensM.emissiveIntensity=d?1.2:0;
- LABELS.forEach(paintLabel);document.body.style.background=d?'#121214':'#f3f3f0'}
-theme();new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',theme);
+const ICON={sun:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>',moon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'};
+// day = light theme, night = dark theme (the OS setting picks the first one)
+function theme(){todT=dark()?1:0;LABELS.forEach(paintLabel);const b=$('#tod');b.innerHTML=todT?ICON.sun:ICON.moon;b.setAttribute('aria-label',todT?'Switch to day':'Switch to night');b.title=todT?'Day':'Night'}
+$('#tod').addEventListener('click',()=>{document.documentElement.dataset.theme=dark()?'light':'dark'});
+theme();tod=todT;applyTod(tod);new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',theme);
 
 /* resize */
 function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
