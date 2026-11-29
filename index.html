@@ -512,28 +512,51 @@ const cubes=[];
  add(cyl(2.2,2.3,.3,40),M(C.white),cx,.15,cz);
  const d=G();d.position.set(cx,.3,cz);d.rotation.y=-.25;scene.add(d);
  const body=G();d.add(body);
- const feet=[];for(const s of[-1,1]){const f=G();f.position.set(s*.75,0,0);body.add(f);add(cyl(.75,.75,.14,24),M(C.ink),0,.07,.2,f);add(box(.5,.9,.55),M(0x262626),0,.6,0,f);add(box(.45,.4,.5),M(C.blue,{roughness:.35}),0,1.05,-.1,f);feet.push(f)}
+ const bk=M(0x232325,{flatShading:false,roughness:.6}),bl=M(C.blue,{flatShading:false,roughness:.4}),ink=M(C.ink,{flatShading:false}),wht=M(0xffffff,{flatShading:false});
+ // Otto-style legs: rounded feet on ankle servos, black legs, blue hip servos
+ const feet=[];for(const s of[-1,1]){const f=G();f.position.set(s*.75,0,0);body.add(f);const ft=G();f.add(ft);
+  add(rbox(1.2,.2,1.55,.42,.06),ink,0,.1,.18,ft);add(rbox(.62,.5,.62,.12,.05),M(0x2c2c30,{flatShading:false}),0,.42,0,ft);add(cyl(.1,.1,.06,12).rotateZ(Math.PI/2),wht,s*.33,.45,0,ft);
+  add(rbox(.46,.75,.5,.12,.05),bk,0,.95,0,f);add(rbox(.5,.4,.56,.1,.05),bl,0,1.38,-.08,f);feet.push({f,ft,s})}
  const top=G();top.position.y=1.15;body.add(top);
- add(box(2.3,1.9,1.9),M(0x232325),0,1.0,0,top);
+ add(rbox(2.3,1.9,1.9,.32,.1),M(0x232325,{flatShading:false,roughness:.55}),0,1.0,0,top);
  const scr=tex(256,256,()=>{});
- const sm=new THREE.Mesh(new THREE.CircleGeometry(.62,40),new THREE.MeshBasicMaterial({map:scr}));sm.position.set(0,1.05,.96);top.add(sm);
- add(new THREE.TorusGeometry(.66,.05,8,40),M(C.ink),0,1.05,.95,top);
- add(box(2.3,.9,1.9),M(C.blue),0,2.4,0,top);
- for(const[x,z]of[[-.8,.6],[.8,.6],[-.8,-.6],[.8,-.6],[0,.6],[0,-.6]])add(box(.5,.35,.5),M(C.blue),x,3.0,z,top);
+ const sm=new THREE.Mesh(new THREE.CircleGeometry(.66,48),new THREE.MeshBasicMaterial({map:scr}));sm.position.set(0,1.05,.965);top.add(sm);
+ add(new THREE.TorusGeometry(.69,.06,10,48),ink,0,1.05,.955,top);
+ add(rbox(2.3,.95,1.9,.32,.08),bl,0,2.42,0,top);
+ // castle battlements
+ for(const[x,z]of[[-.8,.6],[.8,.6],[-.8,-.6],[.8,-.6],[0,.6],[0,-.6]])add(rbox(.52,.4,.52,.09,.05),bl,x,3.05,z,top);
  const T=tex(256,64,(g)=>{g.fillStyle='#0f2f8c';g.font='700 34px Unbounded, Arial Black, sans-serif';g.textAlign='center';g.fillText('DITTO',128,44)});
  const tm=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.45),new THREE.MeshBasicMaterial({map:T,transparent:true}));tm.position.set(0,2.42,.96);top.add(tm);
- const moods=[['#ffd23f','happy'],['#7fdcff','cool'],['#ff6fa8','love'],['#b6ff7a','wink']];
- const draw=(m,blink)=>{const g=scr.g,W=256;g.fillStyle='#0b1220';g.fillRect(0,0,W,W);const [c,k]=moods[m];g.fillStyle=c;g.strokeStyle=c;g.lineWidth=12;g.lineCap='round';
-  if(blink){g.fillRect(64,118,40,10);g.fillRect(152,118,40,10)}
-  else if(k==='happy'){for(const x of[84,172]){g.beginPath();g.arc(x,130,22,Math.PI,0);g.stroke()}}
-  else if(k==='cool'){g.fillRect(48,104,70,36);g.fillRect(138,104,70,36);g.fillRect(110,110,36,8)}
-  else if(k==='love'){for(const x of[84,172]){g.beginPath();g.moveTo(x,148);g.bezierCurveTo(x-34,120,x-18,92,x,112);g.bezierCurveTo(x+18,92,x+34,120,x,148);g.fill()}}
-  else {g.beginPath();g.arc(84,124,20,0,7);g.fill();g.fillRect(150,120,44,10)}
-  g.beginPath();g.arc(128,170,26,.15*Math.PI,.85*Math.PI);g.stroke();scr.needsUpdate=true};
- let mood=0,mt=0,bl=0;draw(0,false);
- updaters.push((t,dt)=>{const s=t*SPD;const w=Math.sin(s*4);body.rotation.z=w*.12;feet[0].position.y=Math.max(0,w)*.25;feet[1].position.y=Math.max(0,-w)*.25;top.rotation.y=Math.sin(s*.9)*.3;
-  d.position.x=cx+Math.sin(s*.4)*.5;
-  mt+=dt;bl-=dt;if(mt>2.6){mt=0;mood=(mood+1)%moods.length;draw(mood,false)}if(bl<0){draw(mood,true);setTimeout(()=>draw(mood,false),130);bl=3+Math.random()*2}});
+ const moods=[['#ffd23f','look'],['#7fdcff','cool'],['#ff6fa8','love'],['#b6ff7a','wink'],['#ffd23f','happy']];
+ let fk='';
+ const draw=(m,blink,px,py)=>{const k=[m,blink,px,py].join();if(k===fk)return;fk=k;const g=scr.g,W=256;g.fillStyle='#0b1220';g.fillRect(0,0,W,W);const [c,kind]=moods[m];g.fillStyle=c;g.strokeStyle=c;g.lineWidth=12;g.lineCap='round';
+  if(blink){g.lineWidth=10;for(const x of[84,172]){g.beginPath();g.moveTo(x-22,120);g.quadraticCurveTo(x,132,x+22,120);g.stroke()}}
+  else if(kind==='look'){for(const x of[84,172]){g.beginPath();g.ellipse(x,118,26,32,0,0,7);g.fill()}g.fillStyle='#0b1220';for(const x of[84,172]){g.beginPath();g.arc(x+px,118+py,12,0,7);g.fill()}g.fillStyle='#fff';for(const x of[84,172]){g.beginPath();g.arc(x+px+6,112+py,5,0,7);g.fill()}}
+  else if(kind==='happy'){for(const x of[84,172]){g.beginPath();g.arc(x,134,22,Math.PI*1.1,Math.PI*1.9);g.stroke()}}
+  else if(kind==='cool'){g.fillRect(48,104,70,36);g.fillRect(138,104,70,36);g.fillRect(110,110,36,8);g.fillStyle='rgba(255,255,255,.7)';g.fillRect(58,110,14,8);g.fillRect(148,110,14,8)}
+  else if(kind==='love'){for(const x of[84,172]){g.beginPath();g.moveTo(x,148);g.bezierCurveTo(x-34,120,x-18,92,x,112);g.bezierCurveTo(x+18,92,x+34,120,x,148);g.fill()}}
+  else {g.beginPath();g.arc(84,124,20,0,7);g.fill();g.lineWidth=10;g.beginPath();g.moveTo(150,128);g.quadraticCurveTo(172,112,194,128);g.stroke()}
+  g.lineWidth=10;g.strokeStyle=c;g.beginPath();g.arc(128,168,24,.15*Math.PI,.85*Math.PI);g.stroke();
+  g.fillStyle='rgba(255,111,168,.45)';for(const x of[52,204]){g.beginPath();g.ellipse(x,164,16,9,0,0,7);g.fill()}
+  scr.needsUpdate=true};
+ let mood=0,mt=0,blT=3,dk=0,ht=0,yaw=0;draw(0,false,0,0);
+ updaters.push((t,dt)=>{const s=t*SPD,wx=cx+d.position.x-cx,near=started&&roverD(d.position.x,d.position.z)<10;
+  dk+=((near?1:0)-dk)*Math.min(1,dt*3);
+  // Otto shuffle when idle, a bouncy ankle dance when the rover visits
+  const fr=4+dk*4,w=Math.sin(s*fr);
+  body.rotation.z=w*(.12+dk*.06);
+  for(const q of feet){const up=Math.max(0,q.s<0?w:-w);q.f.position.y=up*(.25+dk*.15);q.ft.rotation.z=-q.s*up*.35}
+  body.position.y=dk*Math.abs(Math.sin(s*fr))*.25;
+  const want=near?angW(Math.atan2(S.x-d.position.x,S.z-d.position.z)-d.rotation.y):Math.sin(s*.9)*.3;yaw+=angW(want-yaw)*Math.min(1,dt*4);
+  top.rotation.y=Math.max(-.9,Math.min(.9,yaw));top.rotation.x=dk*Math.sin(s*fr*2)*.04;
+  d.position.x=cx+Math.sin(s*.4)*.5*(1-dk);
+  // face: eyes look at the rover, moods cycle, hearts when visited
+  const la=angW(Math.atan2(S.x-d.position.x,S.z-d.position.z)-d.rotation.y-top.rotation.y);
+  const px=Math.round(Math.max(-1,Math.min(1,Math.sin(la)))*10);
+  mt+=dt;blT-=dt;if(mt>(mood===0?4:2.2)){mt=0;mood=(mood+1)%moods.length}
+  const m=near?(((s*.6)|0)%2?2:4):mood;
+  draw(m,blT<0,px,near?4:0);if(blT<-.13)blT=2.5+Math.random()*2.5;
+  if(near){ht-=dt;if(ht<0){ht=.6;heart(d.position.x+(Math.random()-.5)*1.2,4.6,d.position.z+(Math.random()-.5)*.6,Math.random()<.5?0xff5f8f:0x2f6bff)}}});
 }
 
 /* in the making: LW-PLA plane + CoreXY printer */
