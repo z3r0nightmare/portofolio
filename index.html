@@ -995,13 +995,33 @@ function gear(z,m,h,internal,outer){
  const [cx,cz]=P('work');
  const items=[['2025','InfowareIndia','IoT intern'],['2025','BARC','Research intern'],['2026','Tata Steel','Mechanical intern']];
  const line=add(box(16,.04,.22),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7}),cx,.03,cz+1.4);line.castShadow=false;
+ const glow=add(new THREE.SphereGeometry(.22,12,8),new THREE.MeshBasicMaterial({color:C.teal}),cx,.18,cz+1.4);glow.castShadow=false;
+ const pans=[],dots=[],anim=[];
  items.forEach(([y,org,role],i)=>{const x=cx-5.6+i*5.6,last=i===2;
   const t=tex(512,330,(g,W,H)=>{g.fillStyle=last?'#18b6a4':'#ffffff';g.fillRect(0,0,W,H);g.fillStyle=last?'#fff':'#15171c';g.font='700 92px Unbounded, Arial Black, sans-serif';g.fillText(y,30,118);g.font='700 40px Unbounded, Arial Black, sans-serif';let f=40;while(g.measureText(org).width>W-60){f-=2;g.font=`700 ${f}px Unbounded, Arial Black, sans-serif`}g.fillText(org,30,210);g.globalAlpha=.75;g.font='500 30px Inter, Arial, sans-serif';g.fillText(role,30,268)});
-  const pnl=G();pnl.position.set(x,0,cz);scene.add(pnl);
-  add(box(.2,2.2,.2),M(C.ink),-1.6,1.1,-.1,pnl);add(box(.2,2.2,.2),M(C.ink),1.6,1.1,-.1,pnl);
-  add(box(4.2,2.7,.22),M(C.ink),0,3.35,-.14,pnl);
-  const face=new THREE.Mesh(new THREE.PlaneGeometry(4,2.58),new THREE.MeshBasicMaterial({map:t}));face.position.set(0,3.35,0);pnl.add(face);
-  add(cyl(.3,.3,.08,16),M(last?C.yellow:C.white),0,.05,1.4,pnl);col(x,cz,1.9)});
+  const pnl=G();pnl.position.set(x,0,cz);scene.add(pnl);const up=G();pnl.add(up);
+  add(rbox(.2,2.2,.2,.06,.03),M(C.ink),-1.6,1.1,-.1,up);add(rbox(.2,2.2,.2,.06,.03),M(C.ink),1.6,1.1,-.1,up);
+  add(rbox(4.3,.24,2.8,.18,.06).clone().rotateX(Math.PI/2),M(C.ink,{flatShading:false}),0,3.35,-.14,up);
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(4,2.58),new THREE.MeshBasicMaterial({map:t}));face.position.set(0,3.35,0);up.add(face);
+  dots.push(add(cyl(.3,.3,.08,16),M(last?C.yellow:C.white,{flatShading:false}),0,.05,1.4,pnl));col(x,cz,1.9);
+  // little icon on top of each board
+  const ic=G();ic.position.set(0,5.2,-.1);ic.scale.setScalar(1.7);up.add(ic);
+  if(i===0){add(rbox(.9,.12,.6,.08,.03),M(0x2e8a4a,{flatShading:false}),0,0,0,ic);add(box(.3,.06,.24),M(C.ink),-.1,.08,0,ic);add(rbox(.22,.16,.22,.04,.02),M(C.ink),-.3,.14,.2,ic);add(cyl(.06,.06,.06,12).rotateX(Math.PI/2),M(0x2f6bff,{roughness:.15}),-.3,.14,.32,ic);add(cyl(.03,.03,.5,6),M(C.ink),.35,.3,0,ic);
+   const wv=[];for(let k=0;k<3;k++){const w=new THREE.Mesh(new THREE.TorusGeometry(.25+k*.18,.035,6,20,Math.PI/2),new THREE.MeshBasicMaterial({color:C.teal,transparent:true,opacity:0,depthWrite:false}));w.position.set(.35,.6,0);w.rotation.z=Math.PI/4;ic.add(w);wv.push(w)}
+   anim.push((tt,k)=>wv.forEach((w,j)=>w.material.opacity=Math.max(0,Math.sin(tt*(3+k*3)-j*.9))*.9))}
+  else if(i===1){const hp=[];for(let k=0;k<=80;k++){const a=k/80*Math.PI*2*8;hp.push(new THREE.Vector3(Math.cos(a)*.3,k/80*.8-.1,Math.sin(a)*.3))}
+   const cm=new THREE.MeshStandardMaterial({color:C.copper,emissive:0xff8a3a,emissiveIntensity:0,roughness:.4,metalness:.3});add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp),160,.05,6),cm,0,0,0,ic);
+   const spk=add(new THREE.OctahedronGeometry(.16,0),new THREE.MeshBasicMaterial({color:0xfff2a8}),0,.35,0,ic);
+   anim.push((tt,k)=>{const q=(tt*(.6+k*.8))%1,fl=Math.max(0,1-q*6);cm.emissiveIntensity=fl;spk.scale.setScalar(.01+fl*1.4);spk.rotation.y=tt*4})}
+  else{add(rbox(1.3,.1,.36,.08,.03),M(C.ink),0,0,0,ic);const gr=add(cyl(.22,.22,.1,10).rotateX(Math.PI/2),M(C.steel,{metalness:.3}),-.65,.15,.22,ic);
+   const br=[0,1,2].map(k=>add(new THREE.SphereGeometry(.12,10,8).scale(1.2,.7,1),M(0x3a3a3e,{flatShading:false}),0,.12,0,ic));
+   anim.push((tt,k)=>{gr.rotation.z=-tt*(2+k*3);br.forEach((b,j)=>{b.position.x=-.55+(((tt*(.25+k*.4))+j/3)%1)*1.1})})}
+  pans.push({up,x})});
+ let gu=0;const nks=[0,0,0];
+ updaters.push((t,dt)=>{gu=(gu+dt*.12*SPD)%1;glow.position.x=cx-8+gu*16;glow.scale.setScalar(1+Math.sin(t*6)*.15);
+  pans.forEach((p,i)=>{const near=started&&roverD(p.x,cz)<5;nks[i]+=((near?1:0)-nks[i])*Math.min(1,dt*4);const k=nks[i];
+   p.up.position.y=k*.35+Math.sin(t*2+i)*.04;p.up.scale.setScalar(1+k*.06);anim[i](t*SPD,k);
+   dots[i].scale.setScalar(1+Math.max(0,1-Math.abs(glow.position.x-p.x)*1.5)*.6+k*.3)})});
 }
 
 /* vision & code */
