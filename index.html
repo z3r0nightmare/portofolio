@@ -1171,12 +1171,32 @@ let flag;
 let mflag;
 {
  const [cx,cz]=P('contact');col(cx,cz,1.6);
- add(box(.3,2.4,.3),M(C.ink),cx,1.2,cz);
- add(box(1.4,1,2),M(C.red),cx,2.9,cz);add(cyl(.7,.7,2,18,1).rotateX(Math.PI/2),M(C.red),cx,3.4,cz);
- add(box(1.2,.9,.06),M(C.ink),cx,3,cz+1.02);
- mflag=G();mflag.position.set(cx+.78,3,cz-.4);scene.add(mflag);add(box(.08,1.2,.08),M(C.ink),0,.5,0,mflag);add(box(.06,.4,.6),M(C.yellow),0,1,.28,mflag);
- const env=add(box(1.1,.08,.7),M(C.white),cx,4.6,cz);
- updaters.push(t=>{env.position.y=4.7+Math.sin(t*2)*.18;env.rotation.y=t*.8});
+ const red=M(C.red,{flatShading:false,roughness:.5});
+ add(rbox(.32,2.4,.32,.08,.04),M(C.ink),cx,1.2,cz);add(rbox(1,.2,1,.2,.05),M(C.ink),cx,.1,cz);
+ add(rbox(1.4,1,2,.15,.06),red,cx,2.9,cz);add(cyl(.7,.7,2,24,1).rotateX(Math.PI/2),red,cx,3.4,cz);
+ // hinged front door with a face that watches the rover
+ const door=G();door.position.set(cx,2.42,cz+1.02);scene.add(door);
+ const ds=new THREE.Shape();ds.moveTo(-.66,0);ds.lineTo(.66,0);ds.lineTo(.66,.98);ds.absarc(0,.98,.66,0,Math.PI,false);ds.lineTo(-.66,0);
+ add(new THREE.ExtrudeGeometry(ds,{depth:.08,bevelEnabled:true,bevelThickness:.02,bevelSize:.02,bevelSegments:1}),M(0xc92f24,{flatShading:false}),0,0,0,door);
+ add(rbox(.3,.08,.12,.04,.02).clone().rotateX(Math.PI/2),M(C.ink),0,1.45,.12,door);
+ const pup=[];for(const s of[-1,1]){add(new THREE.CircleGeometry(.17,20),M(0xffffff,{flatShading:false}),s*.28,.95,.115,door);pup.push(add(new THREE.CircleGeometry(.08,16),M(C.ink),s*.28,.95,.12,door));
+  add(new THREE.CircleGeometry(.09,14),new THREE.MeshBasicMaterial({color:0xff8fb0}),s*.45,.66,.115,door).scale.set(1,.55,1)}
+ const mouth=add(new THREE.TorusGeometry(.12,.025,6,16,Math.PI),M(C.ink),0,.68,.12,door);mouth.rotation.z=Math.PI;
+ mflag=G();mflag.position.set(cx+.78,3,cz-.4);scene.add(mflag);add(rbox(.08,1.2,.08,.03,.01),M(C.ink),0,.5,0,mflag);add(rbox(.06,.4,.6,.05,.02),M(C.yellow,{flatShading:false}),0,1,.28,mflag);
+ // envelopes: one bobbing on top, a few that fly out to the rover
+ const envG=G();const eb=add(rbox(1.1,.08,.7,.06,.02),M(C.white,{flatShading:false}),0,0,0,envG);
+ const fl=new THREE.Shape();fl.moveTo(-.55,.35);fl.lineTo(.55,.35);fl.lineTo(0,-.05);fl.closePath();const flg=new THREE.ShapeGeometry(fl);flg.rotateX(-Math.PI/2);
+ add(flg,M(0xe9e9e4,{side:THREE.DoubleSide}),0,.045,0,envG);add(new THREE.CircleGeometry(.08,12).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:C.red}),0,.05,.05,envG);
+ const env=envG;env.position.set(cx,4.6,cz);scene.add(env);
+ const fly=[0,1,2].map(i=>{const e=envG.clone();e.visible=false;scene.add(e);return{e,u:-1,o:i/3}});
+ let nk=0,op=0;
+ updaters.push((t,dt)=>{const near=started&&roverD(cx,cz)<9;nk+=((near?1:0)-nk)*Math.min(1,dt*3);
+  env.position.y=4.7+Math.sin(t*2)*.18;env.rotation.y=t*.8;env.visible=nk<.5;
+  op+=((near?1:0)-op)*Math.min(1,dt*4);door.rotation.x=op*1.25*(1+Math.sin(t*8)*.04*op);
+  const la=angW(Math.atan2(S.x-cx,S.z-cz)),px=Math.max(-1,Math.min(1,Math.sin(la)))*.07;pup.forEach(p=>{p.position.x+=((p.position.x>0?.28:-.28)+px-p.position.x)*Math.min(1,dt*6)});
+  mouth.scale.set(1,1+nk*.6,1);
+  fly.forEach(f=>{if(near&&f.u<0&&((t*.9+f.o)%1)<.05)f.u=0;if(f.u>=0){f.u+=dt*.7;const k=f.u;if(k>=1){f.u=-1;f.e.visible=false;return}f.e.visible=true;
+   const sx=cx,sy=3.2,sz=cz+1.3,ex=S.x,ez=S.z;f.e.position.set(sx+(ex-sx)*k,sy+Math.sin(k*Math.PI)*2.4-k*1.4,sz+(ez-sz)*k);f.e.rotation.set(Math.sin(t*6+f.o*7)*.4,t*3,0);f.e.scale.setScalar(1-k*.5)}})});
 }
 
 /* labels + rings */
