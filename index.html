@@ -733,14 +733,35 @@ let ball,goals=0;
 {
  const [cx,cz]=P('life');
  {const gm=new THREE.Mesh(new THREE.CircleGeometry(6.2,48),new THREE.MeshStandardMaterial({color:0x5cbf6a,roughness:1}));gm.rotation.x=-Math.PI/2;gm.position.set(cx,.02,cz-4.5);gm.receiveShadow=true;scene.add(gm)}
- const fl=G();fl.position.set(cx-6.5,1.1,cz+2.5);fl.rotation.y=.35;scene.add(fl);
- add(cyl(.28,.28,6.6,20).rotateZ(Math.PI/2),M(C.steel,{metalness:.7,roughness:.25,flatShading:false}),0,0,0,fl);
- for(let i=0;i<7;i++)add(cyl(.1,.1,.1,10),M(C.ink),-1.6+i*.55+(i>2?.4:0),.28,0,fl);
- add(box(.5,.06,.36),M(C.steel,{metalness:.7,roughness:.25}),-2.8,.27,0,fl);
- for(const x of[-2.2,2.2])add(box(.3,1,.5),M(C.ink),x,-.6,0,fl);
+ const fl=G();fl.position.set(cx-6.5,1.1,cz+2.5);fl.rotation.y=.35;scene.add(fl);const fb=G();fl.add(fb);
+ const sil=M(0xdfe2e6,{metalness:.3,roughness:.22,flatShading:false});
+ add(cyl(.28,.28,6.6,24).rotateZ(Math.PI/2),sil,0,0,0,fb);add(cyl(.31,.31,.12,24).rotateZ(Math.PI/2),sil,3.3,0,0,fb);add(cyl(.31,.31,.12,24).rotateZ(Math.PI/2),sil,-3.3,0,0,fb);
+ add(cyl(.32,.32,.1,20).rotateZ(Math.PI/2),sil,-1.95,0,0,fb);add(cyl(.32,.32,.1,20).rotateZ(Math.PI/2),sil,.9,0,0,fb);
+ const keys=[];for(let i=0;i<7;i++){const k=add(cyl(.13,.13,.08,16),M(0xf4f5f7,{metalness:.3,roughness:.2,flatShading:false}),-1.6+i*.55+(i>2?.4:0),.31,0,fb);keys.push(k)}
+ add(rbox(.55,.06,.4,.12,.02),sil,-2.8,.27,0,fb);add(new THREE.CircleGeometry(.09,12).rotateX(-Math.PI/2),M(C.ink),-2.8,.31,0,fb);
+ add(cyl(.04,.04,4.1,8).rotateZ(Math.PI/2),sil,.15,.3,-.2,fb);
+ for(const x of[-2.2,2.2])add(rbox(.3,1,.5,.08,.04),M(C.ink),x,-.6,0,fl);
  col(cx-6.5,cz+2.5,1.6);
- const notes=[];for(let i=0;i<7;i++){const n=G();scene.add(n);add(new THREE.SphereGeometry(.26,12,8).scale(1.25,.85,.6),M(i%2?C.red:C.ink),0,0,0,n);add(box(.06,.95,.06),M(i%2?C.red:C.ink),.28,.47,0,n);if(i%3===0)add(box(.36,.07,.06),M(i%2?C.red:C.ink),.44,.9,0,n);n.children.forEach(c=>c.castShadow=false);notes.push({n,o:i/7})}
- updaters.push(t=>{notes.forEach(q=>{const k=((t*.16*SPD)+q.o)%1;q.n.position.set(cx-6.5+(q.o-.5)*4+Math.sin(k*7+q.o*9)*.5,1.6+k*6,cz+2.2);q.n.scale.setScalar(Math.sin(k*Math.PI)+.01);q.n.rotation.z=Math.sin(t*2+q.o*6)*.3})});
+ const notes=[];for(let i=0;i<9;i++){const n=G();scene.add(n);const c=[C.red,C.ink,C.blue][i%3];add(new THREE.SphereGeometry(.26,12,8).scale(1.25,.85,.6),M(c,{flatShading:false}),0,0,0,n);add(box(.06,.95,.06),M(c),.28,.47,0,n);if(i%3===0)add(box(.36,.07,.06),M(c),.44,.9,0,n);n.children.forEach(q=>q.castShadow=false);notes.push({n,o:i/9})}
+ // pitch markings on the green
+ {const lm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85});const ln=(w,d,x,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),lm);m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);scene.add(m)};
+  ln(7,.1,cx,cz-5.2);ln(.1,2.8,cx-3.5,cz-6.6);ln(.1,2.8,cx+3.5,cz-6.6);const ar=new THREE.Mesh(new THREE.RingGeometry(1.55,1.65,32,1,Math.PI,Math.PI),lm);ar.rotation.x=-Math.PI/2;ar.position.set(cx,.03,cz-5.2);scene.add(ar);
+  const sp=new THREE.Mesh(new THREE.CircleGeometry(.12,12),lm);sp.rotation.x=-Math.PI/2;sp.position.set(cx,.03,cz-1.5);scene.add(sp)}
+ // clapperboard for the Film Making Club, snaps when the rover comes by
+ const cb=G();cb.position.set(cx+5.6,0,cz+2.6);cb.rotation.y=-.5;scene.add(cb);col(cx+5.6,cz+2.6,1);
+ const ctx=tex(256,192,(g2,W,H)=>{g2.fillStyle='#161616';g2.fillRect(0,0,W,H);g2.strokeStyle='#fff';g2.lineWidth=3;for(const y of[64,128]){g2.beginPath();g2.moveTo(10,y);g2.lineTo(W-10,y);g2.stroke()}g2.fillStyle='#fff';g2.font='600 26px Inter, sans-serif';g2.fillText('SCENE',16,48);g2.fillText('TAKE',140,48);g2.font='700 34px Unbounded, Arial Black, sans-serif';g2.fillText('OASIS',16,110);g2.font='500 22px Inter, sans-serif';g2.fillText('Film Making Club',16,170)});
+ add(rbox(2,.14,1.5,.06,.03).clone().rotateX(Math.PI/2),M(C.ink),0,.85,0,cb);const cf=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.4),new THREE.MeshBasicMaterial({map:ctx}));cf.position.set(0,.85,.075);cb.add(cf);
+ const stp=tex(256,32,(g2,W,H)=>{for(let i=0;i<8;i++){g2.fillStyle=i%2?'#ffffff':'#161616';g2.beginPath();g2.moveTo(i*32,0);g2.lineTo(i*32+32,0);g2.lineTo(i*32+16,H);g2.lineTo(i*32-16,H);g2.fill()}});
+ add(box(2,.24,.14),new THREE.MeshBasicMaterial({map:stp}),0,1.72,0,cb);
+ const arm=G();arm.position.set(-1,1.86,0);cb.add(arm);add(box(2,.24,.14),new THREE.MeshBasicMaterial({map:stp}),1,.12,0,arm);
+ let nk=0,np=0,lastG=0,clap=0;
+ updaters.push((t,dt)=>{const near=started&&roverD(cx,cz)<11;nk+=((near?1:0)-nk)*Math.min(1,dt*2);
+  const sp=(.16+nk*.12)*SPD;np+=dt*sp;
+  notes.forEach((q,i)=>{if(i>=7&&nk<.3){q.n.visible=false;return}q.n.visible=true;const k=(np+q.o)%1;q.n.position.set(cx-6.5+(q.o-.5)*4+Math.sin(k*7+q.o*9)*.5,1.6+k*6,cz+2.2);q.n.scale.setScalar(Math.sin(k*Math.PI)+.01);q.n.rotation.z=Math.sin(t*2+q.o*6)*.3});
+  const kk=((t*(3+nk*3))|0)%keys.length;keys.forEach((k,i)=>k.position.y=.31-((i===kk||i===(kk+3)%7)?.05:0));
+  fb.rotation.x=Math.sin(t*1.4)*.06*(1+nk);fb.position.y=Math.sin(t*2.2)*.05;
+  clap-=dt;if(near&&clap<0)clap=1.6;const ca=clap>1.3?(clap-1.3)/.3*.6:0;arm.rotation.z=near?ca:.35+Math.sin(t*.8)*.05;
+  if(goals!==lastG){lastG=goals;for(let i=0;i<8;i++)heart(cx+(Math.random()-.5)*5,2.4+Math.random(),cz-8.6,[C.red,C.yellow,C.blue,0xffffff][i%4])}});
  // goal: mouth faces +z, line at z=gz
  const gx=cx,gz=cz-8,w=2.6,hgt=2.6,dep=1.6;
  const pm=M(C.white);
