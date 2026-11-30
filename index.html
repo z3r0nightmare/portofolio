@@ -1135,16 +1135,36 @@ let flag;
 {
  const [cx,cz]=P('creator');col(cx,cz,2.6);
  const g=G();g.position.set(cx,0,cz);scene.add(g);
- add(box(3,.6,1.6),M(C.ink),0,.3,0,g);
- const ph=G();ph.position.y=4.3;ph.rotation.x=-.08;g.add(ph);add(box(3.6,7.2,.4),M(C.ink),0,0,0,ph);
- const st=tex(360,720,(g2,W,H)=>{g2.fillStyle='#ffffff';g2.fillRect(0,0,W,H);g2.fillStyle='#e63b2e';g2.beginPath();g2.arc(70,82,42,0,7);g2.fill();g2.fillStyle='#15171c';g2.font='700 30px Unbounded, Arial Black, sans-serif';g2.fillText('@secr0ti',128,76);g2.font='500 20px Inter, Arial, sans-serif';g2.globalAlpha=.7;g2.fillText('robotics · 3D printing',128,106);g2.globalAlpha=1;
-  [['24K+','followers'],['2.3M+','views/mo'],['600+','discord']].forEach(([v,l],i)=>{const x=28+i*110;g2.font='700 30px Unbounded, Arial Black, sans-serif';g2.fillText(v,x,178);g2.font='500 18px Inter, Arial, sans-serif';g2.fillText(l,x,204)});
-  const cols=['#e63b2e','#ffc928','#2f6bff','#161616','#18b6a4','#ff7a1a','#2f6bff','#e63b2e','#ffc928'];for(let i=0;i<9;i++){const x=20+(i%3)*110,y=240+((i/3)|0)*112;g2.fillStyle=cols[i];g2.fillRect(x,y,102,104);g2.fillStyle='rgba(255,255,255,.85)';g2.beginPath();g2.moveTo(x+42,y+36);g2.lineTo(x+66,y+52);g2.lineTo(x+42,y+68);g2.fill()}});
- const sm=new THREE.Mesh(new THREE.PlaneGeometry(3.3,6.6),new THREE.MeshBasicMaterial({map:st}));sm.position.z=.21;ph.add(sm);
+ // tripod with a ring light, the phone clamped in the middle
+ for(let i=0;i<3;i++){const a=i/3*Math.PI*2+.5;const l=add(cyl(.07,.07,2.5,8),M(C.ink),Math.cos(a)*.7,1.1,Math.sin(a)*.7,g);l.rotation.set(Math.sin(a)*.3,0,-Math.cos(a)*.3)}
+ add(cyl(.12,.12,2.2,10),M(C.ink),0,3.0,0,g);
+ const ph=G();ph.position.y=5.3;ph.rotation.x=-.08;g.add(ph);
+ const ringM=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff3e0,emissiveIntensity:.5,roughness:.4});
+ add(new THREE.TorusGeometry(4.3,.22,12,64),ringM,0,0,-.35,ph);add(new THREE.TorusGeometry(4.3,.08,8,64),M(C.ink),0,0,-.5,ph);
+ add(rbox(3.8,.46,7.4,.6,.12).clone().rotateX(Math.PI/2),M(C.ink,{flatShading:false}),0,0,0,ph);
+ add(rbox(1.3,.25,1.3,.35,.06).clone().rotateX(Math.PI/2),M(0x2a2a2e,{flatShading:false}),-.95,2.75,-.32,ph);
+ for(const[x,y]of[[-1.2,3.0],[-.7,2.5]])add(cyl(.2,.2,.1,16).rotateX(Math.PI/2),M(0x101010,{flatShading:false}),x,y,-.45,ph);
+ for(const s of[-1,1])add(rbox(.5,.5,.6,.1,.04),M(C.ink),s*2.05,0,0,ph);
+ const W=360,H=720;const st=tex(W,H,()=>{});
+ const COLS=['#e63b2e','#ffc928','#2f6bff','#161616','#18b6a4','#ff7a1a'];
+ const drawScr=(off,rec)=>{const g2=st.g;g2.fillStyle='#ffffff';g2.fillRect(0,0,W,H);
+  g2.save();g2.beginPath();g2.rect(0,228,W,H-228);g2.clip();
+  for(let i=-3;i<15;i++){const row=Math.floor(i/3),x=20+(((i%3)+3)%3)*110,y=240+row*112-(off%336);g2.fillStyle=COLS[((i%6)+6)%6];g2.fillRect(x,y,102,104);g2.fillStyle='rgba(255,255,255,.85)';g2.beginPath();g2.moveTo(x+42,y+36);g2.lineTo(x+66,y+52);g2.lineTo(x+42,y+68);g2.fill()}
+  g2.restore();g2.fillStyle='#ffffff';g2.fillRect(0,0,W,228);
+  g2.fillStyle='#e63b2e';g2.beginPath();g2.arc(70,82,42,0,7);g2.fill();g2.fillStyle='#15171c';g2.font='700 30px Unbounded, Arial Black, sans-serif';g2.fillText('@secr0ti',128,76);g2.font='500 20px Inter, Arial, sans-serif';g2.globalAlpha=.7;g2.fillText('robotics · 3D printing',128,106);g2.globalAlpha=1;
+  [['24K+','followers'],['2.3M+','views/mo'],['600+','discord']].forEach(([v,l],i)=>{const x=24+i*114;g2.font='700 25px Unbounded, Arial Black, sans-serif';g2.fillText(v,x,178);g2.font='500 18px Inter, Arial, sans-serif';g2.fillText(l,x,204)});
+  if(rec){g2.fillStyle='rgba(230,59,46,.92)';g2.beginPath();g2.roundRect?g2.roundRect(W-118,20,96,40,20):g2.rect(W-118,20,96,40);g2.fill();g2.fillStyle='#fff';g2.beginPath();g2.arc(W-96,40,8,0,7);g2.fill();g2.font='700 20px Inter, sans-serif';g2.fillText('REC',W-80,48)}
+  st.needsUpdate=true};drawScr(0,false);
+ const sm=new THREE.Mesh(new THREE.PlaneGeometry(3.3,6.6),new THREE.MeshBasicMaterial({map:st}));sm.position.z=.25;ph.add(sm);
  const hs=new THREE.Shape();hs.moveTo(0,-.35);hs.bezierCurveTo(-.5,0,-.4,.4,0,.18);hs.bezierCurveTo(.4,.4,.5,0,0,-.35);
  const hg=new THREE.ExtrudeGeometry(hs,{depth:.12,bevelEnabled:false});
- const hearts=[];for(let i=0;i<9;i++){const m=add(hg,M(i%3?C.white:C.red),0,0,0);m.castShadow=false;hearts.push({m,o:i/9,x:(Math.random()-.5)*5})}
- updaters.push(t=>{hearts.forEach(h=>{const k=((t*.18*SPD)+h.o)%1;h.m.position.set(cx+h.x+Math.sin(k*8+h.o*9)*.3,1+k*8,cz+1.4);h.m.scale.setScalar(Math.sin(k*Math.PI)*1.3+.01);h.m.rotation.y=Math.sin(t+h.o*5)*.5})});
+ const hrt=[];for(let i=0;i<12;i++){const m=add(hg,M(i%3?C.white:C.red),0,0,0);m.castShadow=false;hrt.push({m,o:i/12,x:(Math.random()-.5)*5})}
+ let off=0,dT=0,nk=0,yaw=0;
+ updaters.push((t,dt)=>{const near=started&&roverD(cx,cz)<10;nk+=((near?1:0)-nk)*Math.min(1,dt*3);
+  const want=near?Math.max(-.8,Math.min(.8,angW(Math.atan2(S.x-cx,S.z-cz)))):Math.sin(t*.4)*.15;yaw+=(want-yaw)*Math.min(1,dt*3);ph.rotation.y=yaw;
+  ringM.emissiveIntensity=.5+nk*.9;
+  off+=dt*40*SPD*(1-nk*.7);dT-=dt;if(dT<0){dT=.06;drawScr(off,near&&((t*1.6)%1)<.7)}
+  const sp=(.18+nk*.25)*SPD;hrt.forEach((h,i)=>{if(i>=8&&nk<.3){h.m.visible=false;return}h.m.visible=true;const k=((t*sp)+h.o)%1;h.m.position.set(cx+h.x+Math.sin(k*8+h.o*9)*.3,1+k*9,cz+1.4);h.m.scale.setScalar(Math.sin(k*Math.PI)*1.3+.01);h.m.rotation.y=Math.sin(t+h.o*5)*.5})});
 }
 
 /* mailbox */
