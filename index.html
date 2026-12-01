@@ -1672,7 +1672,10 @@ TW.forEach((t,i)=>{if(t.h<20)return;const g=G();onRoad(g,t.s,t.w,-.4,t.yaw);
  trunk.castShadow=bl.castShadow=true;pet.renderOrder=1;planet.add(trunk,bl,pet)}
 
 // bloom at night (desktop only): the neon actually glows
-if(THREE.EffectComposer&&THREE.UnrealBloomPass&&innerWidth>=700){try{BLOOM=new THREE.EffectComposer(renderer);BLOOM.addPass(new THREE.RenderPass(scene,camera));
+if(THREE.EffectComposer&&THREE.UnrealBloomPass&&innerWidth>=700){try{
+ // size the composer to the real window (the canvas is still 300×150 here) and multisample it on WebGL2, or night renders blurry and jagged
+ const pr=renderer.getPixelRatio(),rt=renderer.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget?new THREE.WebGLMultisampleRenderTarget(innerWidth*pr,innerHeight*pr,{format:THREE.RGBAFormat}):undefined;
+ BLOOM=new THREE.EffectComposer(renderer,rt);BLOOM.setPixelRatio(pr);BLOOM.setSize(innerWidth,innerHeight);BLOOM.addPass(new THREE.RenderPass(scene,camera));
  bloomP=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.8,.5,.86);BLOOM.addPass(bloomP);
  addEventListener('resize',()=>BLOOM.setSize(innerWidth,innerHeight))}catch(e){BLOOM=null}}
 }
