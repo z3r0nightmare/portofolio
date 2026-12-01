@@ -1,57 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="Inter, Arial, sans-serif">
-  <title>Pocket Planet region map: northern and southern hemispheres</title>
-  <rect width="720" height="420" fill="#f3f3f0"/>
-  <text x="180" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#161616">North hemisphere (from above)</text>
-  <text x="540" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#161616">South hemisphere (x-ray, same orientation)</text>
-
-  <!-- discs -->
-  <circle cx="180" cy="200" r="150" fill="#f9f9f7" stroke="#d6d6d0" stroke-width="2"/>
-  <circle cx="540" cy="200" r="150" fill="#f9f9f7" stroke="#d6d6d0" stroke-width="2"/>
-  <!-- latitude guides -->
-  <circle cx="180" cy="200" r="91.7" fill="none" stroke="#bdbdb8" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round"/>
-  <circle cx="540" cy="200" r="116.7" fill="none" stroke="#e2e2dd" stroke-width="1" stroke-dasharray="4 4"/>
-  <!-- north spokes: hub to north ring (travel-move roads) -->
-  <g stroke="#bdbdb8" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round">
-    <path d="M180 200 V108.3"/><path d="M180 200 H271.7"/><path d="M180 200 V291.7"/><path d="M180 200 H88.3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" font-family="Inter, Arial, sans-serif">
+  <title>Ring Road City map</title>
+  <rect width="640" height="640" fill="#0e0b1a"/>
+  <!-- forest out to the city edge (285) -->
+  <circle cx="320" cy="320" r="285" fill="#16301f"/>
+  <!-- city inside the ring road -->
+  <circle cx="320" cy="320" r="158" fill="#1b1530"/>
+  <!-- ring road (radius 150) -->
+  <circle cx="320" cy="320" r="150" fill="none" stroke="#3a3156" stroke-width="13"/>
+  <circle cx="320" cy="320" r="150" fill="none" stroke="#ffb04a" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <!-- downtown towers (sketch) -->
+  <g fill="#2e2650">
+    <rect x="300" y="240" width="16" height="16"/><rect x="330" y="248" width="14" height="14"/><rect x="262" y="290" width="16" height="14"/><rect x="356" y="300" width="14" height="16"/>
+    <rect x="270" y="350" width="14" height="14"/><rect x="340" y="360" width="16" height="14"/><rect x="300" y="390" width="14" height="14"/><rect x="236" y="260" width="12" height="12"/>
+    <rect x="390" y="262" width="12" height="12"/><rect x="232" y="370" width="12" height="12"/><rect x="392" y="376" width="12" height="12"/>
   </g>
-  <!-- north ring regions out to equator (zig-zag connectors leave the disc) -->
-  <g stroke="#bdbdb8" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round">
-    <path d="M180 108.3 L286 94"/><path d="M180 108.3 L74 94"/>
-    <path d="M271.7 200 L286 94"/><path d="M271.7 200 L286 306"/>
-    <path d="M180 291.7 L286 306"/><path d="M180 291.7 L74 306"/>
-    <path d="M88.3 200 L74 306"/><path d="M88.3 200 L74 94"/>
+  <circle cx="320" cy="320" r="13" fill="#ffd23f"/><text x="320" y="347" text-anchor="middle" font-size="11" fill="#f3f0ff">central tower</text>
+  <!-- stations on the inner side, in road order. Angle th from 12 o'clock, increasing to the right on screen
+       (which, seen from above, runs counter-clockwise: x = -r sin th, y = -r cos th) -->
+  <g font-size="11" font-weight="700">
+    <circle cx="320" cy="214" r="12" fill="none" stroke="#ffd23f" stroke-width="3"/><text x="320" y="196" text-anchor="middle" fill="#ffd23f">Gate</text>
+    <path d="M253 223 A124 124 0 0 0 196 320" fill="none" stroke="#ff3b6b" stroke-width="9"/>
+    <path d="M196 320 A124 124 0 0 0 260 429" fill="none" stroke="#ff3b6b" stroke-width="9"/>
+    <path d="M260 429 A124 124 0 0 0 330 444" fill="none" stroke="#ff3b6b" stroke-width="9"/>
+    <text x="150" y="236" fill="#ff3b6b">Projects</text><text x="150" y="250" fill="#a59fc2" font-weight="500">Robots · Electronics</text><text x="168" y="460" fill="#a59fc2" font-weight="500">Harbour · Lab</text>
+    <path d="M378 432 A124 124 0 0 0 418 400" fill="none" stroke="#b18cff" stroke-width="9"/><text x="420" y="452" fill="#b18cff">Wins + career</text>
+    <path d="M442 344 A124 124 0 0 0 432 264" fill="none" stroke="#ff8a2a" stroke-width="9"/><text x="458" y="300" fill="#ff8a2a">Creator + life</text>
+    <circle cx="390" cy="218" r="9" fill="none" stroke="#3bd5ff" stroke-width="3"/><text x="402" y="204" fill="#3bd5ff">Contact</text>
   </g>
-  <!-- south spokes: frontier to south ring -->
-  <g stroke="#bdbdb8" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round">
-    <path d="M540 200 L622.5 117.5"/><path d="M540 200 L622.5 282.5"/><path d="M540 200 L457.5 282.5"/><path d="M540 200 L457.5 117.5"/>
-  </g>
-
-  <!-- north regions -->
-  <g font-size="11" text-anchor="middle" fill="#161616">
-    <circle cx="180" cy="200" r="20" fill="#ffffff" stroke="#ffc928" stroke-width="3"/><text x="180" y="204" font-weight="700">Hub</text>
-    <circle cx="180" cy="108.3" r="22" fill="#ffffff" stroke="#e63b2e" stroke-width="3"/><text x="180" y="113" font-weight="700">Robot</text><text x="180" y="126" font-weight="700">Yard</text>
-    <circle cx="271.7" cy="200" r="22" fill="#ffffff" stroke="#2f6bff" stroke-width="3"/><text x="271.7" y="197" font-weight="700">Bench</text><text x="271.7" y="210" fill="#77777c">electronics</text>
-    <circle cx="180" cy="291.7" r="22" fill="#ffffff" stroke="#18b6a4" stroke-width="3"/><text x="180" y="287" font-weight="700">Lab</text>
-    <circle cx="88.3" cy="200" r="22" fill="#ffffff" stroke="#262b63" stroke-width="3"/><text x="88.3" y="197" font-weight="700">Career</text><text x="88.3" y="210" font-weight="700">Hall</text>
-  </g>
-  <!-- south regions -->
-  <g font-size="11" text-anchor="middle" fill="#161616">
-    <circle cx="540" cy="200" r="20" fill="#ffffff" stroke="#161616" stroke-width="3" stroke-dasharray="3 3"/><text x="540" y="197" font-weight="700">Frontier</text><text x="540" y="210" fill="#77777c">future</text>
-    <circle cx="622.5" cy="117.5" r="22" fill="#e6f4fd" stroke="#4fb6f0" stroke-width="3"/><text x="622.5" y="121" font-weight="700">Harbour</text>
-    <circle cx="622.5" cy="282.5" r="22" fill="#ffffff" stroke="#ff7a1a" stroke-width="3"/><text x="622.5" y="286" font-weight="700">Showtime</text>
-    <circle cx="457.5" cy="282.5" r="22" fill="#ffffff" stroke="#4cb35a" stroke-width="3"/><text x="457.5" y="286" font-weight="700">Park</text>
-    <circle cx="457.5" cy="117.5" r="22" fill="#ffffff" stroke="#d9773a" stroke-width="3"/><text x="457.5" y="121" font-weight="700">Post</text>
-  </g>
-
-  <!-- compass -->
-  <g font-size="10" fill="#77777c" text-anchor="middle">
-    <text x="180" y="44">lon 0° · ahead of the start</text>
-    <text x="345" y="204" text-anchor="start">90° E</text>
-    <text x="180" y="366">180°</text>
-    <text x="15" y="204" text-anchor="start">270°</text>
-    <text x="540" y="44">lon 0°</text>
-    <text x="705" y="204" text-anchor="end">90° E</text>
-  </g>
-  <text x="360" y="396" text-anchor="middle" font-size="11" fill="#77777c">Dotted lines are the roads (printed “travel moves”). Rim of each disc = equator. North regions sit at 35° N, south regions at 20° S.</text>
-  <text x="360" y="412" text-anchor="middle" font-size="11" fill="#77777c">Zig-zag roads link each north region to its two southern neighbours across the equator.</text>
+  <!-- side streets at district boundaries -->
+  <g stroke="#3a3156" stroke-width="6"><path d="M274 181 L311 286"/><path d="M180 404 L298 334"/><path d="M415 425 L334 337"/><path d="M462 364 L340 326"/><path d="M381 183 L329 290"/></g>
+  <g fill="#ff4fb0"><rect x="268" y="196" width="10" height="4"/><rect x="178" y="390" width="10" height="4"/><rect x="404" y="420" width="10" height="4"/><rect x="452" y="352" width="10" height="4"/><rect x="372" y="196" width="10" height="4"/></g>
+  <text x="320" y="608" text-anchor="middle" font-size="12" fill="#a59fc2">Pink ticks = signboards (with side streets). Road runs left → right on screen; seen from above it goes anticlockwise.</text>
+  <text x="320" y="626" text-anchor="middle" font-size="12" fill="#a59fc2">Green = sakura forest out to the city edge. Camera always looks in toward the central tower.</text>
 </svg>
