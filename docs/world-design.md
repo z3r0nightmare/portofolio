@@ -6,7 +6,7 @@ Status: **owner's direction** (2026-12-01) and built in `index.html`. The owner 
 
 ## The idea in one paragraph
 
-A small neon planet with **one straight main road round its equator**. You walk **forward, up the screen**, and the road curves away over the horizon ahead, so stations, gantries and skyscrapers rise into view as you go. Every project lines the road in a fixed order, alternating left and right: **Gate → Projects (Robots, Electronics, Harbour, Lab) → Wins + career → Creator + life → Contact**. Keep walking and you come back to the Gate. Overhead **gantries** say what's ahead. A **maglev** runs above the road with bullet trains on it, a second sky train crosses on a tilted orbit, and **flying cars** stream past in sky lanes. Skyscrapers, ramen stalls and side streets line the road, and past the city there's sakura forest toward the poles. Mount Fuji, the sun and the moon sit on the horizon ahead.
+A small neon planet with **one straight main road round its equator**. You walk **forward, up the screen**, and the road curves away over the horizon ahead, so stations, gantries and skyscrapers rise into view as you go. Every project lines the road in a fixed order, alternating left and right: **Gate → Projects (Robots, Electronics, Harbour, Lab) → Wins + career → Creator + life → Contact**. Keep walking and you come back to the Gate. Overhead **gantries** say what's ahead. **Bullet trains** cross overhead on tilted sky rails, and **flying cars** stream past in sky lanes. Skyscrapers, ramen stalls and side streets line the road, and past the city there's sakura forest toward the poles. Mount Fuji, the sun and the moon sit on the horizon ahead.
 
 ## Layout (in code)
 
@@ -36,8 +36,7 @@ A small neon planet with **one straight main road round its equator**. You walk 
 
 ## Trains and flying cars
 
-- **Maglev:** a beam 16 above the road on portal frames (the gantries plus extra frames wherever both sides are clear of plates), with a cyan underglow. Two bullet trains run on it in opposite directions: pink (6 cars) and yellow (5 cars), about 17–19 s per lap.
-- **Sky train:** a cyan 5-car train on an orbit tilted about 24° off the road, 34 above the ground, crossing over the road twice per lap.
+- **Sky trains:** three bullet trains (pink 6 cars, yellow 5, cyan 5), each on its own orbit tilted 35–60° off the road, at 24, 31 and 38 above the ground, each with a faint glowing rail. They cross over the road at different points but never run along it, so they don't block the view when you zoom out (owner's request).
 - **Flying cars:** 30 (18 on phones) in six sky lanes tilted slightly off the road's plane, at 16–32 above the ground, in convoys. They have white headlights, red tail lights and coloured neon underglow.
 
 ## Look: day and night
@@ -59,4 +58,4 @@ A small neon planet with **one straight main road round its equator**. You walk 
 - **Wins + career:** a trophy-shop facade.
 - **Creator + life:** a stage canopy over Build Square, cherry trees around the park.
 - **Contact:** a post-office kiosk, a "Say hi" sign.
-- **Everywhere:** a train station platform under the maglev at the Gate ("fast travel by train").
+- **Everywhere:** a sky-train station at the Gate ("fast travel by train").

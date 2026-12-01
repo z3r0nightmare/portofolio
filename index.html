@@ -1540,10 +1540,10 @@ function signTex(b){const W=1024,H=400,c=b.major?DN[b.next.g.id]:'#3bd5ff';retur
  q.textAlign='left';q.fillStyle='#d8d2f2';q.font='600 38px Inter, Arial, sans-serif';
  q.fillText(b.major?'◀ City · Ramen street ▶':'Still in '+b.next.g.name,48,322)})}
 const tickT=tex(1024,64,(q,W,H)=>{q.fillStyle='#120e1e';q.fillRect(0,0,W,H);q.fillStyle='#ff4fb0';q.font='700 34px Unbounded, Arial Black, sans-serif';q.textBaseline='middle';q.fillText('LEARN · BUILD · INNOVATE · REPEAT · 学ぶ · 作る · ',10,H/2)});tickT.wrapS=THREE.RepeatWrapping;
-const TRK=16.2,GANTRY=[];// s positions that also hold up the maglev
+const GANTRY=[];
 for(const b of BREAKS){const g=G();onRoad(g,b.s,0);const c=b.major?DN[b.next.g.id]:'#3bd5ff',w=b.major?10:7.5,h=w*.39,y0=7.6;
- for(const sx of[-1,1]){add(box(.45,16,.45),M(C.ink),sx*8.6,8,0,g);ccol(b.s,sx*8.6,.4)}
- add(box(17.8,.5,.6),M(C.ink),0,y0-.4,0,g);add(box(17.8,.5,.6),M(C.ink),0,TRK-.6,0,g);
+ for(const sx of[-1,1]){add(box(.45,12.4,.45),M(C.ink),sx*8.6,6.2,0,g);ccol(b.s,sx*8.6,.4)}
+ add(box(17.8,.5,.6),M(C.ink),0,y0-.4,0,g);
  add(box(w+.5,h+.5,.3),M(0x120e1e),0,y0+h/2,-.05,g);
  const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),signMat(signTex(b)));p.position.set(0,y0+h/2,.12);g.add(p);
  const fm=new THREE.MeshBasicMaterial({color:c});flash.push([fm,new THREE.Color(c),new THREE.Color(0xffffff),b.s]);
@@ -1554,25 +1554,23 @@ for(const b of BREAKS){const g=G();onRoad(g,b.s,0);const c=b.major?DN[b.next.g.i
  st.position.set(0,.07,8);g.add(st);glows.push([st.material,0,.45]);GANTRY.push(b.s)}
 updaters.push(t=>{tickT.offset.x=(t*.07)%1;for(const[m,a,b2,ph]of flash)m.color.copy(a).lerp(b2,(Math.sin(t*5+ph)>.6?.75:0))});
 
-// maglev over the road: a beam on portal frames (the gantries plus extra frames between), with a bullet train
-{const frames=[];for(let s=0;s<ROADLEN;s+=26){if(GANTRY.some(g=>Math.abs(wrapS(s-g))<12))continue;const ok=[-1,1].every(sd=>!nearPlate(roadU(s,sd*8.6),.6));if(ok)frames.push(s)}
- const leg=[],cap=[];for(const s of frames){for(const sd of[-1,1]){leg.push([s,sd*8.6,8,0]);ccol(s,sd*8.6,.4)}cap.push([s,0,TRK-.6,0])}
- inst(box(.45,16,.45),M(C.ink),leg);inst(box(17.8,.5,.6),M(C.ink),cap);
- const seg=[],glow=[];for(let s=0;s<ROADLEN;s+=2.4){seg.push([s,0,TRK,0]);glow.push([s,0,TRK-.38,0])}
- const bm=new THREE.MeshStandardMaterial({color:0xdcd8e4,roughness:.4,metalness:.3});tintC(bm,'color',0xdcd8e4,0x3a3458);inst(box(1.6,.55,2.5),bm,seg);
- const gm=new THREE.MeshBasicMaterial({color:0x3bd5ff});tintC(gm,'color',0x9ab0c8,0x3bd5ff);inst(box(.5,.08,2.5),gm,glow)}
 function train(color,cars){const T=[];const bodyM=new THREE.MeshStandardMaterial({color:0xf5f5f8,roughness:.3,metalness:.25});tintC(bodyM,'color',0xf5f5f8,0x9a96b8);
  const winM=new THREE.MeshBasicMaterial({color:0x223344});tintC(winM,'color',0x2a3a50,0xbfeaff);const strM=new THREE.MeshBasicMaterial({color});
  for(let i=0;i<cars;i++){const g=G();scene.add(g);add(box(2.2,1.8,4.8),bodyM,0,1.1,0,g);add(box(2.25,.5,4.4),winM,0,1.45,0,g);add(box(2.26,.16,4.82),strM,0,.55,0,g);
   if(i===0){const nose=add(new THREE.SphereGeometry(1.1,14,10).scale(1,.85,2.2),bodyM,0,.95,-2.6,g);add(new THREE.SphereGeometry(.18,8,6),new THREE.MeshBasicMaterial({color:0xffffff}),0,1,-4.95,g)}
   if(i===cars-1)add(new THREE.SphereGeometry(1.1,14,10).scale(1,.85,1.6),bodyM,0,.95,2.6,g);
   halo(g,'#'+new THREE.Color(color).getHexString(),6,3,0,.6,0,0,.6);planet.add(g);T.push(g)}return T}
-{const A=train(0xff4fb0,6),A2=train(0xffd23f,5),B=train(0x3bd5ff,5),q=new THREE.Quaternion(),M4=new THREE.Matrix4(),tilt=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),.42);
- updaters.push((t,dt)=>{const sA=(t*34)%ROADLEN;A.forEach((g,i)=>{const s=sA-i*5.05,u=roadU(s,0),F=roadF(s,0);g.position.copy(u).multiplyScalar(RP+TRK+.3);g.quaternion.setFromRotationMatrix(M4.makeBasis(F.X,F.Y,F.Z))});
-  const sA2=ROADLEN-(t*30+ROADLEN/2)%ROADLEN;A2.forEach((g,i)=>{const s=sA2+i*5.05,u=roadU(s,0),F=roadF(s,0);g.position.copy(u).multiplyScalar(RP+TRK+.3);g.quaternion.setFromRotationMatrix(M4.makeBasis(F.X.clone().negate(),F.Y,F.Z.clone().negate()))});
-  // a sky train on a tilted orbit, crossing over the road
-  const aB=-(t*.16)%TAU;B.forEach((g,i)=>{const a=aB+i*5.1/(RP+34),u=new THREE.Vector3(0,Math.cos(a),-Math.sin(a)).applyQuaternion(tilt),Zv=new THREE.Vector3(0,-Math.sin(a),-Math.cos(a)).applyQuaternion(tilt);
-   g.position.copy(u).multiplyScalar(RP+34);g.quaternion.setFromRotationMatrix(M4.makeBasis(new THREE.Vector3().crossVectors(u,Zv),u,Zv))})})}
+// sky trains: each on its own tilted orbit, crossing over the road at a few points but never running along it.
+// Each orbit has a faint glowing rail.
+{const X=new THREE.Vector3(1,0,0),Zax=new THREE.Vector3(0,0,1),M4=new THREE.Matrix4();
+ const LINES=[[0xff4fb0,6,.62,.0,24,.17],[0xffd23f,5,-.78,1.9,31,-.14],[0x3bd5ff,5,1.05,3.6,38,.12]].map(([c,n,tilt,phi,alt,sp])=>{
+  const q=new THREE.Quaternion().setFromAxisAngle(X,phi).multiply(new THREE.Quaternion().setFromAxisAngle(Zax,tilt));
+  const rm=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.5,depthWrite:false});tintC(rm,'color',0xb8c4d8,c);
+  const rail=new THREE.Mesh(new THREE.TorusGeometry(RP+alt-.55,.12,6,320),rm);rail.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2));planet.add(rail);
+  return{cars:train(c,n),q,R:RP+alt,sp}});
+ updaters.push(t=>{for(const L of LINES){const a0=t*L.sp;L.cars.forEach((g,i)=>{const a=a0-Math.sign(L.sp)*i*5.1/L.R,
+   u=new THREE.Vector3(0,Math.cos(a),-Math.sin(a)).applyQuaternion(L.q),Zv=new THREE.Vector3(0,Math.sin(a),Math.cos(a)).applyQuaternion(L.q).multiplyScalar(Math.sign(L.sp));
+   g.position.copy(u).multiplyScalar(L.R);g.quaternion.setFromRotationMatrix(M4.makeBasis(new THREE.Vector3().crossVectors(u,Zv),u,Zv))})}})}
 
 // flying cars on their own orbits, with head/tail lights and neon underglow
 {const N=innerWidth<700?18:30,cars=[];
