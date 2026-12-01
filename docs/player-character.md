@@ -159,3 +159,13 @@ Target: 60 fps on a mid-range phone and no change in draw cost on desktop compar
 - **Name:** "BP-01" is the decal. Does the owner want a nickname on the intro card?
 - **Station reactions to Wave:** these belong to the station-models session (hook: `pilot.waveAt`).
 - **Hidden scan notes:** what each region reveals is up to the region sessions (hook: `SCAN`).
+
+## Verified (2026-12-01)
+
+Tested in the built-in browser against `python -m http.server 8765`, using an untracked copy of the page with a debug hook (not shipped):
+
+- **Stomp:** landing next to the calibration cubes wakes the pile (14 / 14 knocked).
+- **Kick:** running at the football plays the kick and sends the ball flying (8.6 units). Running into the cube pile plays the kick and knocks the cubes. The goal blocks an approach from the net side, as expected.
+- **Gamepad** (simulated with `navigator.getGamepads`): left stick runs at 13 with a working 0.15 dead zone; A jumps; RT and B boost to 24; X waves; Y scans; Back toggles mute; Start drives home. Presses are edge-detected once per frame, so a tap shorter than one frame can be missed (normal for polled pads).
+- **Sound:** no `AudioContext` exists before a user gesture; it starts on the Start click (state `running`). The speaker button and N toggle mute (gain 0 / 0.35, label and `aria-pressed` update), and the choice persists in `localStorage` (`bp01-mute`). All eight sounds play without errors. With nothing stored, sound is on after the first click (the owner's choice).
+- `node --check` passes on the extracted script, and the console shows no errors.
