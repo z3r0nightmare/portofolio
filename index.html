@@ -516,14 +516,13 @@ const dust=[];for(let i=0;i<46;i++){const m=add(new THREE.IcosahedronGeometry(.2
 let di=0;function puff(x,y,z,color){const d=dust[di++%dust.length];d.m.visible=true;d.m.material.color.setHex(color||0xffd9c7);d.m.position.set(x,y,z);d.life=1;d.vx=(Math.random()-.5)*1.2;d.vz=(Math.random()-.5)*1.2;d.vy=1+Math.random();d.m.scale.setScalar(.6+Math.random()*.6)}
 
 /* ---------- planet (see docs/world-design.md) ---------- */
-// Ring Road City. The pilot stays at the scene origin and the world group ("planet") moves under it.
-// The world is a sphere so large (RP) that the city on top of it is flat. Stations are still built in the
-// old flat layout coords (z.pos); each one gets a "chart": a flat group placed beside the ring road.
-const RP=40000,UP=new THREE.Vector3(0,1,0);
+// Road Planet. The pilot stays at the scene origin and the planet group moves under it. One straight road
+// runs round the equator. Stations are still built in the old flat layout coords (z.pos); each one gets a
+// "chart": a flat group on a small facet beside the road. RP is set from the layout (see placement).
+let RP=90;const UP=new THREE.Vector3(0,1,0);
 const planet=G();scene.add(planet);
-// Districts in road order (left → right on screen as you follow the ring). st: zone ids in the order they
-// line the inner side of the road. sub: a zone that starts a named sub-area (gets its own signboard).
-const RR=150,CITY=285; // ring road radius, city edge (forest out to here)
+// Districts in road order (you walk forward = up the screen). st: zone ids in the order they line the road,
+// alternating left and right. sub: a zone that starts a named sub-area (gets its own gantry).
 const REGIONS=[
  {id:'gate',name:'Gate',c:C.yellow,st:['start']},
  {id:'projects',name:'Projects',c:C.red,st:['quad','arm','line','door','ditto','kbd','gyan','wip','boat','qdd','bearing','lab','vision'],sub:{quad:'Robots',ditto:'Electronics',boat:'Harbour',qdd:'Lab'}},
@@ -1395,9 +1394,11 @@ let mflag;
    const sx=cx,sy=3.2,sz=cz+1.3,ex=S.x,ez=S.z;f.e.position.set(sx+(ex-sx)*k,sy+Math.sin(k*Math.PI)*2.4-k*1.4,sz+(ez-sz)*k);f.e.rotation.set(Math.sin(t*6+f.o*7)*.4,t*3,0);f.e.scale.setScalar(1-k*.5)}})});
 }
 
-/* ---------- city placement (see docs/world-design.md) ---------- */
-// Ring Road City. The world is still a sphere, but RP is so large that the city disc is flat: one facet
-// (the city plane) covers it. Stations sit on the inner side of the ring road in district order.
+/* ---------- road planet placement (see docs/world-design.md) ---------- */
+// One straight main road runs round the planet's equator. Road coords: s = distance along the road
+// (forward = up the screen), w = sideways offset (+ = right). Stations alternate left/right in district order,
+// each on a small flat facet sliced into the sphere. The planet's size comes from the layout, so the road
+// wraps round exactly once.
 CUR=null;
 const ZR={};REGIONS.forEach(g=>g.st.forEach(id=>ZR[id]=g));
 const moving=o=>o.position.x===0&&o.position.z===0; // groups an updater moves around (boat, bots…)
@@ -1412,40 +1413,46 @@ for(const id in charts){const ch=charts[id];ch.anchor.updateMatrixWorld(true);le
  for(const o of ch.flat.children){if(moving(o))continue;bb.setFromObject(o);if(bb.isEmpty())continue;for(const x of[bb.min.x,bb.max.x])for(const z of[bb.min.z,bb.max.z])m=Math.max(m,Math.hypot(x,z))}
  const z=Z.find(q=>q.id===id);if(z){const[,,o,w]=z.label;m=Math.max(m,z.r+1.6,Math.hypot(Math.abs(o[0])+(w||12)/2,Math.abs(o[1])+(w||12)/8))}
  if(id==='start')m=Math.max(m,15);ch.pr=Math.min(m+1.2,27)}
-// the city plane, in planet-local coords: y = hC; city (x, z) maps to (x, hC, z)
-const hC=RP*Math.cos(CITY/RP);
-const cityPt=(x,z,y)=>new THREE.Vector3(x,hC+(y||0),z);
-const ringXZ=(th,r)=>[-r*Math.sin(th),-r*Math.cos(th)];          // th: radians from 12 o'clock, increasing to the right on screen
-const thOf=(x,z)=>Math.atan2(-x,-z);
-function place(ch,th,r){const[x,z]=ringXZ(th,r);ch.th=th;ch.rr=r;
- ch.F={X:new THREE.Vector3(-Math.cos(th),0,Math.sin(th)),Y:UP.clone(),Z:new THREE.Vector3(-Math.sin(th),0,-Math.cos(th))}; // +z points out of the city, toward the camera
- ch.anchor.position.copy(cityPt(x,z));ch.n=ch.anchor.position.clone().normalize();
- ch.anchor.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ch.F.X,ch.F.Y,ch.F.Z));planet.add(ch.anchor)}
-const RING=[];// [{ch, g, sub, brk}] in road order
-const BREAKS=[];// signboards: {th, prev, next, sub}
-{REGIONS.forEach(g=>g.st.forEach((id,k)=>RING.push({ch:charts[id],g,sub:(g.sub||{})[id],brk:k===0})));
- const rs=c=>RR-7.5-c.pr,gap=b=>b.brk?34:(b.sub?12:4);
- const need=RING.map((a,i)=>{const b=RING[(i+1)%RING.length];return(a.ch.pr+b.ch.pr+gap(b))/Math.min(rs(a.ch),rs(b.ch))});
- const tot=need.reduce((s,v)=>s+v,0),extra=(Math.PI*2-tot)/REGIONS.length;if(extra<0)console.warn('ring road too short for the stations',tot.toFixed(2));
- let th=0;RING.forEach((s,i)=>{place(s.ch,th,rs(s.ch));s.ch.region=s.g;s.ch.sub=s.sub;const b=RING[(i+1)%RING.length];const step=need[i]+(b.brk?Math.max(0,extra):0);
-  if(b.brk||b.sub)BREAKS.push({th:th+step*(b.brk?.5:.5),prev:s,next:b,major:b.brk});th+=step});
- let cs=null,cg=null;for(const s of RING){if(s.g!==cg){cg=s.g;cs=null}if(s.sub)cs=s.sub;s.sub=cs;s.ch.sub=cs}}
-for(const s of sats){const h=charts[s.host];place(s,h.th,h.rr-h.pr-s.pr-1.5);s.region=h.region}
-for(const a of Object.values(charts))for(const b of Object.values(charts))if(a.id<b.id){const d=a.anchor.position.distanceTo(b.anchor.position);if(d<a.pr+b.pr-.5)console.info('plates overlap',a.id,b.id,(a.pr+b.pr-d).toFixed(1))}
-// ground under a planet-local unit direction u: the city plane (the sphere only beyond the city edge)
-const facets=[{id:'city',n:UP.clone(),cosA:Math.cos(CITY/RP),h:hC,pr:CITY}];
+// lay the stations along the road
+const ROAD=[],BREAKS=[];let ROADLEN=0;
+{REGIONS.forEach(g=>g.st.forEach((id,k)=>ROAD.push({ch:charts[id],g,sub:(g.sub||{})[id],brk:k===0})));
+ const last={'-1':null,'1':null};let side=1,prev=null;
+ for(const r of ROAD){side=-side;const c=r.ch;let s=prev?prev.s+8:0;
+  if(prev&&(r.brk||r.sub))s=Math.max(s,prev.s+prev.ch.pr+c.pr+(r.brk?34:16));
+  const L=last[side];if(L)s=Math.max(s,L.s+L.ch.pr+c.pr+4);
+  r.s=s;r.side=side;r.w=side*(7.6+c.pr);last[side]=r;prev=r}
+ ROADLEN=prev.s+prev.ch.pr+ROAD[0].ch.pr+34;RP=Math.max(70,ROADLEN/(Math.PI*2));
+ ROAD.forEach((r,i)=>{if(i&&(r.brk||r.sub)){const p=ROAD[i-1];BREAKS.push({s:(p.s+r.s)/2,prev:p,next:r,major:r.brk})}});
+ BREAKS.push({s:(prev.s+ROADLEN)/2,prev,next:ROAD[0],major:true});
+ let cs=null,cg=null;for(const r of ROAD){if(r.g!==cg){cg=r.g;cs=null}if(r.sub)cs=r.sub;r.sub=cs;r.ch.sub=cs}}
+const roadU=(s,w)=>{const a=s/RP,b=w/RP;return new THREE.Vector3(Math.sin(b),Math.cos(b)*Math.cos(a),-Math.cos(b)*Math.sin(a))};
+const roadSW=u=>[Math.atan2(-u.z,u.y)*RP,Math.asin(Math.max(-1,Math.min(1,u.x)))*RP];
+// frame at a road point: +y up, +z back down the road (toward the camera), +x to the right
+const roadF=(s,w)=>{const a=s/RP,Y=roadU(s,w),Zv=new THREE.Vector3(0,Math.sin(a),Math.cos(a));return{X:new THREE.Vector3().crossVectors(Y,Zv),Y,Z:Zv}};
+function placeChart(ch,s,w){ch.s=s;ch.w=w;ch.n=roadU(s,w);ch.F=roadF(s,w)}
+for(const r of ROAD){placeChart(r.ch,r.s,r.w);r.ch.region=r.g}
+for(const s of sats){const h=charts[s.host];placeChart(s,h.s,h.w+Math.sign(h.w)*(h.pr+s.pr+1.5));s.region=h.region}
+const facets=Object.values(charts);
+for(const ch of facets){ch.cosA=Math.cos(ch.pr/RP);ch.h=RP*ch.cosA;
+ ch.anchor.position.copy(ch.n).multiplyScalar(ch.h);ch.anchor.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ch.F.X,ch.F.Y,ch.F.Z));planet.add(ch.anchor)}
+for(let i=0;i<facets.length;i++)for(let j=i+1;j<facets.length;j++){const a=facets[i],b=facets[j],d=Math.acos(Math.min(1,a.n.dot(b.n)))*RP;if(d<a.pr+b.pr-.5)console.info('plates overlap',a.id,b.id,(a.pr+b.pr-d).toFixed(1))}
+// ground under a planet-local unit direction u: the sphere, cut flat by every station plate
 function surf(u){let r=RP,f=null;for(const c of facets){const k=u.dot(c.n);if(k>c.cosA){const rr=c.h/k;if(rr<r){r=rr;f=c}}}return{r,f}}
-const flatXZ=u=>{const k=hC/u.y;return[u.x*k,u.z*k]};
 const chartPt=(ch,x,z,y)=>ch.anchor.position.clone().addScaledVector(ch.F.X,x-ch.px).addScaledVector(ch.F.Y,y||0).addScaledVector(ch.F.Z,z-ch.pz);
 const toChart=(ch,p)=>{const r=p.clone().sub(ch.anchor.position);return[ch.px+r.dot(ch.F.X),ch.pz+r.dot(ch.F.Z)]};
 const chartNear=(x,z)=>{let b=null,bd=1e9;for(const id in charts){const c=charts[id],d=Math.hypot(x-c.px,z-c.pz);if(d<bd){bd=d;b=c}}return b};
-// the city group: everything that isn't a station lives here, in plain city (x, y, z)
-const cityG=G();cityG.position.set(0,hC,0);planet.add(cityG);
+const nearPlate=(u,m)=>facets.some(c=>u.dot(c.n)>Math.cos((c.pr+m)/RP));
+// put an object at road coords, standing up, facing back down the road (+ yaw turns it)
+const _bm=new THREE.Matrix4();
+function onRoad(o,s,w,y,yaw){const u=roadU(s,w),F=roadF(s,w);o.position.copy(u).multiplyScalar(surf(u).r+(y||0));o.quaternion.setFromRotationMatrix(_bm.makeBasis(F.X,F.Y,F.Z));if(yaw)o.rotateY(yaw);planet.add(o);return o}
+// planet body
 const planetMat=new THREE.MeshStandardMaterial({color:0xe9e2df,emissive:0xffffff,emissiveIntensity:0,roughness:.95});
-{const m=new THREE.Mesh(new THREE.CircleGeometry(CITY+60,128).rotateX(-Math.PI/2),planetMat);m.receiveShadow=true;cityG.add(m)}
+{const geo=new THREE.SphereGeometry(RP,innerWidth<700?200:280,innerWidth<700?130:180),pa=geo.attributes.position,v=new THREE.Vector3();
+ for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).normalize();v.multiplyScalar(surf(v).r);pa.setXYZ(i,v.x,v.y,v.z)}
+ geo.computeVertexNormals();const m=new THREE.Mesh(geo,planetMat);m.receiveShadow=true;planet.add(m)}
 // build plates: grid disc + thin rim under every station
 const rimMat=new THREE.MeshBasicMaterial({color:0xdadad4});
-for(const ch of Object.values(charts)){const g=new THREE.CircleGeometry(ch.pr-.05,72),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*ch.pr/4,uv.getY(i)*ch.pr/4);
+for(const ch of facets){const g=new THREE.CircleGeometry(ch.pr-.05,72),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*ch.pr/4,uv.getY(i)*ch.pr/4);
  const d=new THREE.Mesh(g,groundMat);d.rotation.x=-Math.PI/2;d.position.y=.012;d.receiveShadow=true;ch.anchor.add(d);
  const rim=new THREE.Mesh(new THREE.RingGeometry(ch.pr-.16,ch.pr,96),rimMat);rim.rotation.x=-Math.PI/2;rim.position.y=.02;ch.anchor.add(rim)}
 
@@ -1484,74 +1491,106 @@ const starG=new THREE.BufferGeometry();starG.setAttribute('position',new THREE.F
 const starM=new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false});back.add(new THREE.Points(starG,starM));
 function placeSky(n){const hw=236*Math.tan(19*Math.PI/180)*camera.aspect;sunG.position.set(-hw*.55+14*n,-44+100*(1-n),-236);moonG.position.set(hw*.5-12*(1-n),-44+98*n,-236);starM.opacity=Math.max(0,n*1.2-.2)}
 
-// ---------- the city: ring road, signboards, downtown, side streets, ramen stalls, lamps, forest ----------
+// ---------- the road planet: main road, gantries, maglev + bullet trains, flying cars, city, stalls, lamps, forest ----------
 let BLOOM=null,bloomP=null;
 {
-const aw=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const DN={gate:'#ffd23f',projects:'#ff3b6b',career:'#b18cff',life:'#ff8a2a',contact:'#3bd5ff'};
 const DK={gate:'入口',projects:'工房',career:'経歴',life:'劇場',contact:'郵便'};
 const JP='"Yu Gothic","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
-const ccol=(x,z,r)=>colliders.push({p:cityPt(x,z),r});
-const faceOut=th=>Math.atan2(-Math.sin(th),-Math.cos(th));      // rotation.y that points local +z out of the city
-const at=(o,th,r,y)=>{const[x,z]=ringXZ(th,r);o.position.set(x,y||0,z);o.rotation.y=faceOut(th);cityG.add(o);return o};
+const TAU=Math.PI*2,wrapS=d=>{d%=ROADLEN;if(d>ROADLEN/2)d-=ROADLEN;if(d<-ROADLEN/2)d+=ROADLEN;return d};
+const ccol=(s,w,r)=>colliders.push({p:roadU(s,w).multiplyScalar(RP),r});
 const signMat=t=>{const m=new THREE.MeshBasicMaterial({map:t,transparent:true});tintC(m,'color',0xbdb8c8,0xffffff);return m};
 const halo=(par,c,sx,sy,x,y,z,day,night)=>{const h=new THREE.Sprite(glowM(c,.2));h.scale.set(sx,sy,1);h.position.set(x,y,z);par.add(h);glows.push([h.material,day,night]);return h};
-const flash=[];// materials that blink between two colours
+const flash=[];
 const streakT=tex(32,256,(q,W,H)=>{const g=q.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.35,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=g;q.fillRect(0,0,W,H)});
-camera.far=640;camera.updateProjectionMatrix();scene.fog.near=110;scene.fog.far=430;
+scene.fog.near=90;scene.fog.far=320;camera.far=520;camera.updateProjectionMatrix();
+// a strip that follows the road at sideways offsets w0..w1
+function strip(w0,w1,mat,lift,step){const N=Math.ceil(ROADLEN/(step||1.2)),pos=[],idx=[];
+ for(let i=0;i<=N;i++){const s=i/N*ROADLEN;for(const w of[w0,w1]){const u=roadU(s,w);u.multiplyScalar(surf(u).r+lift);pos.push(u.x,u.y,u.z)}if(i<N){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,mat);m.receiveShadow=true;planet.add(m);return m}
+const inst=(geo,mat,list)=>{const im=new THREE.InstancedMesh(geo,mat,list.length),o=new THREE.Object3D();list.forEach(([s,w,y,yaw],i)=>{o.position.set(0,0,0);o.quaternion.identity();o.rotation.set(0,0,0);onRoad(o,s,w,y,yaw);planet.remove(o);o.updateMatrix();im.setMatrixAt(i,o.matrix)});planet.add(im);return im};
 
-// main road: a wet-looking ring at night, sidewalks, centre dashes and edge lines
-const roadMat=new THREE.MeshStandardMaterial({color:0x8c8794,roughness:.85});
+// main road: wet-looking at night, sidewalks, edge lines, centre dashes
+const roadMat=new THREE.MeshStandardMaterial({color:0x8c8794,roughness:.85,side:THREE.DoubleSide});
 tintC(roadMat,'color',0x8f8a96,0x1b1730);tint.push([roadMat,'roughness',.85,.14],[roadMat,'metalness',0,.6]);
-const walkMat=new THREE.MeshStandardMaterial({color:0xd4ccd0,roughness:.9});tintC(walkMat,'color',0xd8d0d4,0x2e2744);
-{const r=new THREE.Mesh(new THREE.RingGeometry(RR-5.5,RR+5.5,360,1).rotateX(-Math.PI/2),roadMat);r.position.y=.03;r.receiveShadow=true;cityG.add(r);
- for(const[a,b]of[[RR-7.5,RR-5.5],[RR+5.5,RR+7.5]]){const w=new THREE.Mesh(new THREE.RingGeometry(a,b,360,1).rotateX(-Math.PI/2),walkMat);w.position.y=.08;w.receiveShadow=true;cityG.add(w)}
- const edgeM=new THREE.MeshBasicMaterial({color:0xeeeeee});tintC(edgeM,'color',0xe9e6ea,0x6fe3ff);
- for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.RingGeometry(RR+s*5.05-.12,RR+s*5.05+.12,360,1).rotateX(-Math.PI/2),edgeM);e.position.y=.05;cityG.add(e)}
- const dashM=new THREE.MeshBasicMaterial({color:0xd9a63a});tintC(dashM,'color',0xd9a63a,0xffc24a);
- const N=Math.floor(Math.PI*2*RR/6),im=new THREE.InstancedMesh(box(.32,.02,2.6),dashM,N),o=new THREE.Object3D();
- for(let i=0;i<N;i++){const th=i/N*Math.PI*2,[x,z]=ringXZ(th,RR);o.position.set(x,.05,z);o.rotation.y=Math.atan2(-Math.cos(th),Math.sin(th));o.updateMatrix();im.setMatrixAt(i,o.matrix)}cityG.add(im)}
+const walkMat=new THREE.MeshStandardMaterial({color:0xd4ccd0,roughness:.9,side:THREE.DoubleSide});tintC(walkMat,'color',0xd8d0d4,0x2e2744);
+strip(-5.5,5.5,roadMat,.03);strip(-7.5,-5.5,walkMat,.08);strip(5.5,7.5,walkMat,.08);
+const edgeM=new THREE.MeshBasicMaterial({color:0xeeeeee,side:THREE.DoubleSide});tintC(edgeM,'color',0xe9e6ea,0x6fe3ff);strip(-5.2,-4.9,edgeM,.05);strip(4.9,5.2,edgeM,.05);
+{const dashM=new THREE.MeshBasicMaterial({color:0xd9a63a});tintC(dashM,'color',0xd9a63a,0xffc24a);const L=[];for(let s=0;s<ROADLEN;s+=6)L.push([s,0,.05,0]);inst(box(.32,.02,2.6),dashM,L)}
 
-// side streets at every district boundary: into downtown, and a path out into the forest
-const T=[];// footprints downtown, so towers keep clear: {x,z,rad}
-const spokes=BREAKS.filter(b=>b.major).map(b=>b.th);
-{const pathM=new THREE.MeshStandardMaterial({color:0xc9b8a8,roughness:1});tintC(pathM,'color',0xcdbcac,0x2a2236);
- const zebM=new THREE.MeshBasicMaterial({color:0xf2f2f2});tintC(zebM,'color',0xf0f0f0,0xc8c4e8);
- for(const th of spokes){
-  const inn=new THREE.Mesh(new THREE.PlaneGeometry(10,RR-7.5-26).rotateX(-Math.PI/2),roadMat);at(inn,th,(RR-7.5+26)/2,.025);inn.receiveShadow=true;
-  const out=new THREE.Mesh(new THREE.PlaneGeometry(4,60).rotateX(-Math.PI/2),pathM);at(out,th,RR+7.5+30,.02);
-  for(let i=0;i<8;i++){const z=new THREE.Mesh(box(3.2,.02,.6),zebM);const g=G();g.add(z);z.position.set(0,0,0);at(g,th,RR-4.4+i*1.26,.05)}}}
+// side streets at every district boundary, both ways off the road, with zebra crossings
+const MAJ=BREAKS.filter(b=>b.major);
+{const zebM=new THREE.MeshBasicMaterial({color:0xf2f2f2});tintC(zebM,'color',0xf0f0f0,0xc8c4e8);const Z2=[];
+ for(const b of MAJ){for(let i=0;i<8;i++)Z2.push([b.s,-4.4+i*1.26,.05,0]);
+  for(const sd of[-1,1]){const N=40,pos=[],idx=[];for(let i=0;i<=N;i++){const w=sd*(7.5+i*1.6);for(const ds of[-5,5]){const u=roadU(b.s+ds,w);u.multiplyScalar(surf(u).r+.025);pos.push(u.x,u.y,u.z)}if(i<N){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,roadMat);m.receiveShadow=true;planet.add(m)}}
+ inst(box(.6,.02,3.2),zebM,Z2)}
+const offStreet=(s,w,m)=>MAJ.some(b=>Math.abs(wrapS(s-b.s))<5+m&&Math.abs(w)>6);
 
-// signboards at every district / sub-area boundary, facing the road, with arrows that read left → right
+// overhead gantries at every boundary: what's ahead, what's behind, kanji, flashing frame, ticker
 function signTex(b){const W=1024,H=400,c=b.major?DN[b.next.g.id]:'#3bd5ff';return tex(W,H,(q)=>{q.fillStyle='#120e1e';q.fillRect(0,0,W,H);
  q.shadowColor=c;q.shadowBlur=26;q.strokeStyle=c;q.lineWidth=10;q.strokeRect(14,14,W-28,H-28);q.shadowBlur=0;
- q.fillStyle='#a59fc2';q.font='600 44px Inter, Arial, sans-serif';q.textAlign='left';q.textBaseline='middle';
- q.fillText('◀  '+(b.major?b.prev.g.name:(b.prev.sub||b.prev.g.name)),48,70);
- q.fillStyle='#ffffff';q.shadowColor=c;q.shadowBlur=22;q.font='700 '+(b.major?96:84)+'px Unbounded, Arial Black, sans-serif';
- let t=b.major?b.next.g.name:b.next.sub;let fs=b.major?96:84;while(q.measureText(t+'  ▶').width>W-360&&fs>40){fs-=4;q.font='700 '+fs+'px Unbounded, Arial Black, sans-serif'}
- q.fillText(t+'  ▶',48,192);q.shadowBlur=0;
- q.fillStyle=c;q.font='700 118px '+JP;q.textAlign='right';q.fillText(b.major?DK[b.next.g.id]:'→',W-44,196);
- q.textAlign='left';q.fillStyle='#d8d2f2';q.font='600 40px Inter, Arial, sans-serif';
- q.fillText(b.major?(b.next.sub?b.next.sub+' first  ·  ':'')+'▲ Downtown   ▼ Sakura forest':'Still in '+b.next.g.name,48,320)})}
-const tickT=tex(1024,64,(q,W,H)=>{q.fillStyle='#120e1e';q.fillRect(0,0,W,H);q.fillStyle='#ff4fb0';q.font='700 34px Unbounded, Arial Black, sans-serif';q.textBaseline='middle';q.fillText('LEARN · BUILD · INNOVATE · REPEAT · 学ぶ · 作る · ',10,H/2)});
-tickT.wrapS=THREE.RepeatWrapping;
-for(const b of BREAKS){const g=G(),w=b.major?11:7,h=w*.39,y0=b.major?4.4:3.2;at(g,b.th,RR-10.2);
- for(const s of[-1,1]){add(box(.32,y0+h,.32),M(C.ink),s*(w/2-.6),(y0+h)/2,-.1,g)}
- add(box(w+.5,h+.5,.3),M(0x120e1e),0,y0+h/2,-.2,g);
- const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),signMat(signTex(b)));p.position.set(0,y0+h/2,0);g.add(p);
- const fm=new THREE.MeshBasicMaterial({color:b.major?DN[b.next.g.id]:'#3bd5ff'});flash.push([fm,new THREE.Color(fm.color),new THREE.Color(0xffffff),b.th]);
- for(const[x,y,sw,sh]of[[0,y0+h+.28,w+.5,.12],[0,y0-.28,w+.5,.12],[-(w/2+.28),y0+h/2,.12,h+.6],[w/2+.28,y0+h/2,.12,h+.6]])add(box(sw,sh,.12),fm,x,y,.05,g);
- if(b.major){const tk=new THREE.Mesh(new THREE.PlaneGeometry(w,.7),signMat(tickT.clone()));tk.material.map.wrapS=THREE.RepeatWrapping;tk.material.map.needsUpdate=true;tk.position.set(0,y0-.85,.02);g.add(tk);
-  updaters.push((t,dt)=>{tk.material.map.offset.x=(t*.07)%1})}
- halo(g,b.major?DN[b.next.g.id]:'#3bd5ff',w*1.5,h*2.4,0,y0+h/2,-.5,.05,.55);
- // reflection streak across the wet road
- const st=new THREE.Mesh(new THREE.PlaneGeometry(w*.55,11).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:streakT,color:b.major?DN[b.next.g.id]:'#3bd5ff',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
- at(st,b.th,RR,.06);glows.push([st.material,0,.5]);
- const[cx,cz]=ringXZ(b.th,RR-10.2),tx=-Math.cos(b.th),tz=Math.sin(b.th);for(const s of[-1,1])ccol(cx+tx*s*(w/2-.6),cz+tz*s*(w/2-.6),.3);T.push({x:cx,z:cz,rad:w/2})}
-updaters.push(t=>{for(const[m,a,b2,ph]of flash)m.color.copy(a).lerp(b2,(Math.sin(t*5+ph*7)>.6?.75:0))});
+ q.fillStyle='#a59fc2';q.font='600 42px Inter, Arial, sans-serif';q.textAlign='left';q.textBaseline='middle';
+ q.fillText('▼  behind: '+(b.major?b.prev.g.name:(b.prev.sub||b.prev.g.name)),48,72);
+ const t='▲  '+(b.major?b.next.g.name:b.next.sub);let fs=b.major?92:82;q.font='700 '+fs+'px Unbounded, Arial Black, sans-serif';
+ while(q.measureText(t).width>W-330&&fs>40){fs-=4;q.font='700 '+fs+'px Unbounded, Arial Black, sans-serif'}
+ q.fillStyle='#ffffff';q.shadowColor=c;q.shadowBlur=22;q.fillText(t,48,196);q.shadowBlur=0;
+ q.fillStyle=c;q.font='700 118px '+JP;q.textAlign='right';q.fillText(b.major?DK[b.next.g.id]:'↑',W-44,196);
+ q.textAlign='left';q.fillStyle='#d8d2f2';q.font='600 38px Inter, Arial, sans-serif';
+ q.fillText(b.major?'◀ City · Ramen street ▶':'Still in '+b.next.g.name,48,322)})}
+const tickT=tex(1024,64,(q,W,H)=>{q.fillStyle='#120e1e';q.fillRect(0,0,W,H);q.fillStyle='#ff4fb0';q.font='700 34px Unbounded, Arial Black, sans-serif';q.textBaseline='middle';q.fillText('LEARN · BUILD · INNOVATE · REPEAT · 学ぶ · 作る · ',10,H/2)});tickT.wrapS=THREE.RepeatWrapping;
+const TRK=16.2,GANTRY=[];// s positions that also hold up the maglev
+for(const b of BREAKS){const g=G();onRoad(g,b.s,0);const c=b.major?DN[b.next.g.id]:'#3bd5ff',w=b.major?10:7.5,h=w*.39,y0=7.6;
+ for(const sx of[-1,1]){add(box(.45,16,.45),M(C.ink),sx*8.6,8,0,g);ccol(b.s,sx*8.6,.4)}
+ add(box(17.8,.5,.6),M(C.ink),0,y0-.4,0,g);add(box(17.8,.5,.6),M(C.ink),0,TRK-.6,0,g);
+ add(box(w+.5,h+.5,.3),M(0x120e1e),0,y0+h/2,-.05,g);
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),signMat(signTex(b)));p.position.set(0,y0+h/2,.12);g.add(p);
+ const fm=new THREE.MeshBasicMaterial({color:c});flash.push([fm,new THREE.Color(c),new THREE.Color(0xffffff),b.s]);
+ for(const[x,y,sw,sh]of[[0,y0+h+.28,w+.5,.12],[0,y0-.28+.5,w+.5,.12],[-(w/2+.28),y0+h/2,.12,h+.6],[w/2+.28,y0+h/2,.12,h+.6]])add(box(sw,sh,.12),fm,x,y,.18,g);
+ if(b.major){const tk=new THREE.Mesh(new THREE.PlaneGeometry(17,.7),signMat(tickT));tk.position.set(0,y0-.4,.32);g.add(tk)}
+ halo(g,c,w*1.5,h*2.4,0,y0+h/2,-.4,.05,.55);
+ const st=new THREE.Mesh(new THREE.PlaneGeometry(w*.6,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:streakT,color:c,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+ st.position.set(0,.07,8);g.add(st);glows.push([st.material,0,.45]);GANTRY.push(b.s)}
+updaters.push(t=>{tickT.offset.x=(t*.07)%1;for(const[m,a,b2,ph]of flash)m.color.copy(a).lerp(b2,(Math.sin(t*5+ph)>.6?.75:0))});
 
-// ramen stalls and vending machines along each side street
-function stall(x,z,rot){const g=G();g.position.set(x,0,z);g.rotation.y=rot;cityG.add(g);
+// maglev over the road: a beam on portal frames (the gantries plus extra frames between), with a bullet train
+{const frames=[];for(let s=0;s<ROADLEN;s+=26){if(GANTRY.some(g=>Math.abs(wrapS(s-g))<12))continue;const ok=[-1,1].every(sd=>!nearPlate(roadU(s,sd*8.6),.6));if(ok)frames.push(s)}
+ const leg=[],cap=[];for(const s of frames){for(const sd of[-1,1]){leg.push([s,sd*8.6,8,0]);ccol(s,sd*8.6,.4)}cap.push([s,0,TRK-.6,0])}
+ inst(box(.45,16,.45),M(C.ink),leg);inst(box(17.8,.5,.6),M(C.ink),cap);
+ const seg=[],glow=[];for(let s=0;s<ROADLEN;s+=2.4){seg.push([s,0,TRK,0]);glow.push([s,0,TRK-.38,0])}
+ const bm=new THREE.MeshStandardMaterial({color:0xdcd8e4,roughness:.4,metalness:.3});tintC(bm,'color',0xdcd8e4,0x3a3458);inst(box(1.6,.55,2.5),bm,seg);
+ const gm=new THREE.MeshBasicMaterial({color:0x3bd5ff});tintC(gm,'color',0x9ab0c8,0x3bd5ff);inst(box(.5,.08,2.5),gm,glow)}
+function train(color,cars){const T=[];const bodyM=new THREE.MeshStandardMaterial({color:0xf5f5f8,roughness:.3,metalness:.25});tintC(bodyM,'color',0xf5f5f8,0x9a96b8);
+ const winM=new THREE.MeshBasicMaterial({color:0x223344});tintC(winM,'color',0x2a3a50,0xbfeaff);const strM=new THREE.MeshBasicMaterial({color});
+ for(let i=0;i<cars;i++){const g=G();scene.add(g);add(box(2.2,1.8,4.8),bodyM,0,1.1,0,g);add(box(2.25,.5,4.4),winM,0,1.45,0,g);add(box(2.26,.16,4.82),strM,0,.55,0,g);
+  if(i===0){const nose=add(new THREE.SphereGeometry(1.1,14,10).scale(1,.85,2.2),bodyM,0,.95,-2.6,g);add(new THREE.SphereGeometry(.18,8,6),new THREE.MeshBasicMaterial({color:0xffffff}),0,1,-4.95,g)}
+  if(i===cars-1)add(new THREE.SphereGeometry(1.1,14,10).scale(1,.85,1.6),bodyM,0,.95,2.6,g);
+  halo(g,'#'+new THREE.Color(color).getHexString(),6,3,0,.6,0,0,.6);planet.add(g);T.push(g)}return T}
+{const A=train(0xff4fb0,6),A2=train(0xffd23f,5),B=train(0x3bd5ff,5),q=new THREE.Quaternion(),M4=new THREE.Matrix4(),tilt=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),.42);
+ updaters.push((t,dt)=>{const sA=(t*34)%ROADLEN;A.forEach((g,i)=>{const s=sA-i*5.05,u=roadU(s,0),F=roadF(s,0);g.position.copy(u).multiplyScalar(RP+TRK+.3);g.quaternion.setFromRotationMatrix(M4.makeBasis(F.X,F.Y,F.Z))});
+  const sA2=ROADLEN-(t*30+ROADLEN/2)%ROADLEN;A2.forEach((g,i)=>{const s=sA2+i*5.05,u=roadU(s,0),F=roadF(s,0);g.position.copy(u).multiplyScalar(RP+TRK+.3);g.quaternion.setFromRotationMatrix(M4.makeBasis(F.X.clone().negate(),F.Y,F.Z.clone().negate()))});
+  // a sky train on a tilted orbit, crossing over the road
+  const aB=-(t*.16)%TAU;B.forEach((g,i)=>{const a=aB+i*5.1/(RP+34),u=new THREE.Vector3(0,Math.cos(a),-Math.sin(a)).applyQuaternion(tilt),Zv=new THREE.Vector3(0,-Math.sin(a),-Math.cos(a)).applyQuaternion(tilt);
+   g.position.copy(u).multiplyScalar(RP+34);g.quaternion.setFromRotationMatrix(M4.makeBasis(new THREE.Vector3().crossVectors(u,Zv),u,Zv))})})}
+
+// flying cars on their own orbits, with head/tail lights and neon underglow
+{const N=innerWidth<700?18:30,cars=[];
+ // sky lanes: orbits tilted a little off the road's plane, so the traffic streams over the road
+ const LANES=[];for(let l=0;l<6;l++){const ax=new THREE.Vector3(1,0,0).applyAxisAngle(new THREE.Vector3(0,rnd()-.5,rnd()-.5).normalize(),(rnd()-.5)*.9).normalize(),ref=new THREE.Vector3(0,1,0).cross(ax).cross(ax).negate().normalize();
+  LANES.push({ax,ref,r:RP+16+l*3.2,w:(.09+rnd()*.06)*(l%2?-1:1),ph:rnd()*TAU})}const CC=[0xff4fb0,0x3bd5ff,0xffd23f,0xb18cff,0x30f0c8,0xff8a2a];
+ for(let i=0;i<N;i++){const g=G();const c=CC[i%CC.length];const bm=new THREE.MeshStandardMaterial({color:i%3?0xf2f2f6:0x2a2440,roughness:.35,metalness:.3});
+  add(box(1.6,.55,3),bm,0,0,0,g);add(box(1.2,.5,1.4),new THREE.MeshBasicMaterial({color:0x1d2a3a}),0,.45,.15,g);
+  const hl=new THREE.MeshBasicMaterial({color:0xffffff});add(box(.3,.18,.08),hl,-.5,0,-1.52,g);add(box(.3,.18,.08),hl,.5,0,-1.52,g);
+  const tl=new THREE.MeshBasicMaterial({color:0xff3344});add(box(1.3,.14,.08),tl,0,.05,1.52,g);
+  add(box(1.5,.06,2.6),new THREE.MeshBasicMaterial({color:c}),0,-.32,0,g);halo(g,'#'+new THREE.Color(c).getHexString(),4,4,0,-.4,0,.1,.75);
+  g.scale.setScalar(1.5);const L=LANES[i%LANES.length];cars.push({g,ax:L.ax,ref:L.ref,r:L.r,w:L.w,ph:L.ph+Math.floor(i/LANES.length)*.22});planet.add(g)}
+ const M4=new THREE.Matrix4(),u=new THREE.Vector3(),f=new THREE.Vector3(),x=new THREE.Vector3();
+ updaters.push(t=>{for(const c of cars){const a=c.ph+t*c.w;u.copy(c.ref).applyAxisAngle(c.ax,a);f.crossVectors(c.ax,u).multiplyScalar(Math.sign(c.w));x.crossVectors(u,f.clone().negate());
+  c.g.position.copy(u).multiplyScalar(c.r+Math.sin(t*.7+c.ph)*1.5);c.g.quaternion.setFromRotationMatrix(M4.makeBasis(x,u,f.clone().negate()))}})}
+
+// ramen stalls and vending machines along the side streets
+function stall(s,w,yaw){const g=G();onRoad(g,s,w,0,yaw);
  add(box(4.2,1.1,1.8),M(0x7a4a32),0,.55,0,g);add(box(4.4,.12,2),M(0xa06a46),0,1.16,0,g);
  for(const sx of[-1,1])add(box(.14,3.1,.14),M(0x3a2a24),sx*2.1,1.55,-.85,g);
  const roof=add(box(5,.18,3),M(0xc8322b),0,3.25,-.1,g);roof.rotation.x=-.18;
@@ -1561,90 +1600,76 @@ function stall(x,z,rot){const g=G();g.position.set(x,0,z);g.rotation.y=rot;cityG
  const lm=new THREE.MeshBasicMaterial({color:0xff6a4a});tintC(lm,'color',0xd9473c,0xff7a55);
  for(const sx of[-1.6,1.6]){add(new THREE.SphereGeometry(.34,12,10).scale(1,1.3,1),lm,sx,2.6,1.25,g);halo(g,'#ff8a55',2.6,2.6,sx,2.6,1.3,0,.85)}
  for(const sx of[-1.2,0,1.2])add(cyl(.3,.3,.7,10),M(0xc8322b),sx,.35,1.6,g);
- const steam=[];for(let i=0;i<5;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:0xffffff,transparent:true,opacity:0,depthWrite:false}));g.add(s);steam.push({s,o:i/5})}
- updaters.push(t=>{for(const q of steam){const k=(t*.35+q.o)%1;q.s.position.set(-.8+Math.sin(k*6+q.o*9)*.3,1.4+k*2.4,0);q.s.scale.setScalar(.6+k*1.4);q.s.material.opacity=.32*Math.sin(k*Math.PI)}});
- return g}
-function vending(x,z,rot,c){const g=G();g.position.set(x,0,z);g.rotation.y=rot;cityG.add(g);add(box(1.3,2.3,1),M(0xf2f2f2),0,1.15,0,g);
- const fm=new THREE.MeshBasicMaterial({color:c});tintC(fm,'color',0xb9c4d2,c);add(box(1.05,1.4,.04),fm,0,1.45,.52,g);halo(g,'#'+new THREE.Color(c).getHexString(),3,3.4,0,1.4,.7,0,.6);return g}
-for(const th of spokes){const tx=-Math.cos(th),tz=Math.sin(th),rot=faceOut(th);
- for(const[r,s]of[[RR-24,1],[RR-46,-1],[RR-70,1]]){const[x,z]=ringXZ(th,r);stall(x+tx*s*7.6,z+tz*s*7.6,rot+s*Math.PI/2);ccol(x+tx*s*7.6,z+tz*s*7.6,2.4);T.push({x:x+tx*s*7.6,z:z+tz*s*7.6,rad:3.6})}
- const[x,z]=ringXZ(th,RR-34);vending(x-tx*6.6,z-tz*6.6,rot-Math.PI/2,0x3bd5ff);ccol(x-tx*6.6,z-tz*6.6,1);T.push({x:x-tx*6.6,z:z-tz*6.6,rad:1.5})}
+ const steam=[];for(let i=0;i<5;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:0xffffff,transparent:true,opacity:0,depthWrite:false}));g.add(sp);steam.push({sp,o:i/5})}
+ updaters.push(t=>{for(const q of steam){const k=(t*.35+q.o)%1;q.sp.position.set(-.8+Math.sin(k*6+q.o*9)*.3,1.4+k*2.4,0);q.sp.scale.setScalar(.6+k*1.4);q.sp.material.opacity=.32*Math.sin(k*Math.PI)}});ccol(s,w,2.4)}
+function vending(s,w,yaw,c){const g=G();onRoad(g,s,w,0,yaw);add(box(1.3,2.3,1),M(0xf2f2f2),0,1.15,0,g);
+ const fm=new THREE.MeshBasicMaterial({color:c});tintC(fm,'color',0xb9c4d2,c);add(box(1.05,1.4,.04),fm,0,1.45,.52,g);halo(g,'#'+new THREE.Color(c).getHexString(),3,3.4,0,1.4,.7,0,.6);ccol(s,w,1)}
+const STALL=[];
+for(const b of MAJ)for(const sd of[-1,1]){for(const[w,ds]of[[16,1],[30,-1],[46,1]]){const s=b.s+ds*8,ww=sd*w;if(nearPlate(roadU(s,ww),3))continue;stall(s,ww,ds>0?0:Math.PI);STALL.push([s,ww,4])}
+ const s=b.s-8,ww=sd*22;if(!nearPlate(roadU(s,ww),2)){vending(s,ww,Math.PI,0x3bd5ff);STALL.push([s,ww,2])}}
 
-// downtown towers: one merged mesh with day windows and lit-window emissive, taller toward the centre
+// city blocks: one merged mesh of towers beside the road, lit windows at night; taller further from the road
 const winDay=tex(512,512,(q,W)=>{q.fillStyle='#ffffff';q.fillRect(0,0,W,W);for(let i=0;i<12;i++)for(let j=0;j<12;j++){q.fillStyle=(i*7+j*3)%5?'#a9b8cc':'#c7d3e2';q.fillRect(8+i*42,10+j*42,28,24)}});
-const winLit=tex(512,512,(q,W)=>{q.fillStyle='#000';q.fillRect(0,0,W,W);const L=['#ffd9a0','#ffe8c4','#9fe8ff','#ff9ad5','#c9b8ff'];for(let i=0;i<12;i++)for(let j=0;j<12;j++){const r=rnd();if(r<.58){q.fillStyle=L[Math.floor(rnd()*L.length)];q.globalAlpha=.55+rnd()*.45;q.fillRect(8+i*42,10+j*42,28,24)}}q.globalAlpha=1});
-for(const t of[winDay,winLit]){t.wrapS=t.wrapT=THREE.RepeatWrapping}
+const winLit=tex(512,512,(q,W)=>{q.fillStyle='#000';q.fillRect(0,0,W,W);const L=['#ffd9a0','#ffe8c4','#9fe8ff','#ff9ad5','#c9b8ff'];for(let i=0;i<12;i++)for(let j=0;j<12;j++){if(rnd()<.58){q.fillStyle=L[Math.floor(rnd()*L.length)];q.globalAlpha=.55+rnd()*.45;q.fillRect(8+i*42,10+j*42,28,24)}}q.globalAlpha=1});
+for(const t of[winDay,winLit])t.wrapS=t.wrapT=THREE.RepeatWrapping;
 const towerMat=new THREE.MeshStandardMaterial({map:winDay,emissive:0xffffff,emissiveMap:winLit,emissiveIntensity:0,vertexColors:true,roughness:.55,metalness:.1});
 tintC(towerMat,'color',0xffffff,0x5a5480);tint.push([towerMat,'emissiveIntensity',0,1.35]);
-const plates=Object.values(charts).map(c=>({x:c.anchor.position.x,z:c.anchor.position.z,pr:c.pr}));
-const clear=(x,z,rad)=>{const r=Math.hypot(x,z);if(r<30+rad||r>RR-8-rad)return false;for(const p of plates)if(Math.hypot(x-p.x,z-p.z)<p.pr+rad+3)return false;
- const th=thOf(x,z);for(const s of spokes)if(Math.abs(aw(th-s))*r<5+rad+1.5)return false;for(const t of T)if(Math.hypot(x-t.x,z-t.z)<rad+t.rad+2.2)return false;return true};
-const TW=[],PAL=['#f4f1f6','#e2e8f1','#efe5e9','#dadfe9','#f6efe4','#e6e0f2'].map(c=>new THREE.Color(c));
-for(let r=40;r<RR-10;r+=12.5){const n=Math.floor(Math.PI*2*r/14);for(let k=0;k<n;k++){const th=(k+rnd()*.5)/n*Math.PI*2,w=7+rnd()*6,d=7+rnd()*6,rad=Math.hypot(w,d)/2,[x,z]=ringXZ(th,r);
- if(!clear(x,z,rad))continue;const f=1-r/RR;let h=r>RR-34?6+rnd()*9:14+Math.pow(f,1.2)*95+rnd()*26;if(rnd()<.06&&r<RR-34)h*=1.35;
- const t={x,z,w,d,h,rad,th,rot:faceOut(th),col:PAL[Math.floor(rnd()*PAL.length)]};T.push(t);TW.push(t);ccol(x,z,rad*.82)}}
+const PAL=['#f4f1f6','#e2e8f1','#efe5e9','#dadfe9','#f6efe4','#e6e0f2'].map(c=>new THREE.Color(c));const TW=[];
+{const taken=[];const free=(s,w,rad)=>{const u=roadU(s,w);if(Math.abs(w)<9.5+rad||nearPlate(u,rad+3)||offStreet(s,w,rad))return false;
+  for(const t of taken)if(Math.abs(wrapS(s-t[0]))<rad+t[2]+2.2&&Math.abs(w-t[1])<rad+t[2]+2.2)return false;
+  for(const t of STALL)if(Math.abs(wrapS(s-t[0]))<rad+t[2]+1.5&&Math.abs(w-t[1])<rad+t[2]+1.5)return false;return true};
+ for(const sd of[-1,1])for(let w=14;w<104;w+=12.5)for(let s=0;s<ROADLEN;s+=13+rnd()*4){const ww=sd*(w+rnd()*3),wd=7+rnd()*6,dp=7+rnd()*6,rad=Math.max(wd,dp)/2;
+  if(!free(s,ww,rad))continue;const far=Math.min(1,(Math.abs(ww)-12)/80);let h=Math.abs(ww)<26?7+rnd()*12:16+far*60+rnd()*28;if(rnd()<.07)h*=1.4;
+  taken.push([s,ww,rad]);TW.push({s,w:ww,wd,dp,h,yaw:sd>0?-Math.PI/2:Math.PI/2,col:PAL[Math.floor(rnd()*PAL.length)]});ccol(s,ww,rad*.95)}}
 {const B=new THREE.BoxGeometry(1,1,1).toNonIndexed(),P=B.attributes.position,Nn=B.attributes.normal,U=B.attributes.uv;
- const pos=[],nor=[],uv=[],col=[],m=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),n=new THREE.Vector3(),nm=new THREE.Matrix3();
- for(const t of TW){m.compose(new THREE.Vector3(t.x,t.h/2,t.z),q.setFromAxisAngle(UP,t.rot),new THREE.Vector3(t.w,t.h,t.d));nm.getNormalMatrix(m);
+ const pos=[],nor=[],uv=[],col=[],m=new THREE.Matrix4(),v=new THREE.Vector3(),n=new THREE.Vector3(),nm=new THREE.Matrix3(),o=new THREE.Object3D();
+ for(const t of TW){o.position.set(0,0,0);o.quaternion.identity();onRoad(o,t.s,t.w,-.4,t.yaw);planet.remove(o);o.translateY(t.h/2);o.scale.set(t.wd,t.h,t.dp);o.updateMatrix();m.copy(o.matrix);nm.getNormalMatrix(m);
   for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m);pos.push(v.x,v.y,v.z);n.fromBufferAttribute(Nn,i).applyMatrix3(nm).normalize();nor.push(n.x,n.y,n.z);
-   const face=Math.floor(i/6);if(face===2||face===3)uv.push(.005,.995);else uv.push(U.getX(i)*(face<2?t.d:t.w)/24,U.getY(i)*t.h/24);col.push(t.col.r,t.col.g,t.col.b)}}
+   const face=Math.floor(i/6);if(face===2||face===3)uv.push(.005,.995);else uv.push(U.getX(i)*(face<2?t.dp:t.wd)/24,U.getY(i)*t.h/24);col.push(t.col.r,t.col.g,t.col.b)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
- const mesh=new THREE.Mesh(g,towerMat);mesh.castShadow=mesh.receiveShadow=true;cityG.add(mesh)}
-// facade signs, ad screens and rooftop beacons on the taller towers
+ const mesh=new THREE.Mesh(g,towerMat);mesh.castShadow=mesh.receiveShadow=true;planet.add(mesh)}
+// signs, ad screens and beacons on the towers, on the face toward the road
 const ADS=[['ラーメン','#ff4f5e'],['電脳','#3bd5ff'],['24H','#ffd23f'],['回路','#30f0c8'],['歯車','#ff8a2a'],['ネオン','#ff4fb0'],['工房','#b18cff'],['秋葉','#5ec8ff'],['書店','#ffb04a'],['カラオケ','#ff6fd8']];
 const SCREENS=[['SERVO SALE','#ff4fb0','#3a0d5c'],['PLA 1.75','#3bd5ff','#0d2a5c'],['BUILD · PRINT · REPEAT','#ffd23f','#4a1a0d'],['MECH WORKS','#30f0c8','#0d3a3a'],['NIGHT MARKET','#ff8a2a','#3a0d2a'],['LEARN BUILD','#b18cff','#1a0d4a']];
-const vtex=ADS.map(([s,c])=>{const ch=[...s];return tex(128,64+110*ch.length,(q,W,H)=>{q.fillStyle='#120e1e';q.fillRect(0,0,W,H);q.strokeStyle=c;q.shadowColor=c;q.shadowBlur=16;q.lineWidth=6;q.strokeRect(8,8,W-16,H-16);
- q.fillStyle='#fff';q.font='700 86px '+JP;q.textAlign='center';q.textBaseline='middle';ch.forEach((x,i)=>q.fillText(x,W/2,32+110*(i+.5)))})});
-const stex=SCREENS.map(([s,c,bg])=>tex(512,256,(q,W,H)=>{const gr=q.createLinearGradient(0,0,W,H);gr.addColorStop(0,bg);gr.addColorStop(1,'#120e1e');q.fillStyle=gr;q.fillRect(0,0,W,H);
- q.strokeStyle=c;q.lineWidth=8;q.strokeRect(6,6,W-12,H-12);q.fillStyle=c;q.shadowColor=c;q.shadowBlur=24;q.font='700 54px Unbounded, Arial Black, sans-serif';q.textAlign='center';q.textBaseline='middle';
- let fs=54;while(q.measureText(s).width>W-40&&fs>24){fs-=3;q.font='700 '+fs+'px Unbounded, Arial Black, sans-serif'}q.fillText(s,W/2,H/2)}));
-const vmats=vtex.map(signMat),smats=stex.map(signMat);let nh=0;
-const beaconM=new THREE.MeshBasicMaterial({color:0xff3344});flash.push([beaconM,new THREE.Color(0x661118),new THREE.Color(0xff3344),0]);
-TW.forEach((t,i)=>{if(t.h<24)return;const g=G();g.position.set(t.x,0,t.z);g.rotation.y=t.rot;cityG.add(g);
- if(i%3!==1){const k=i%ADS.length,len=[...ADS[k][0]].length,sh=2.2*len*.62+1;const s=new THREE.Mesh(new THREE.PlaneGeometry(2,sh),vmats[k]);const y=Math.min(t.h-sh/2-1,8+sh/2+(i%4)*3);
-  s.position.set((i%2?1:-1)*(t.w/2-1.4),y,t.d/2+.25);g.add(s);if(nh++<46)halo(g,ADS[k][1],5,sh*1.5,s.position.x,y,t.d/2,0,.6)}
- if(i%4===2&&t.h>34){const k=i%SCREENS.length,sw=Math.min(t.w*.85,9),s=new THREE.Mesh(new THREE.PlaneGeometry(sw,sw*.5),smats[k]);s.position.set(0,t.h*.72,t.d/2+.3);g.add(s);
-  if(nh++<46)halo(g,SCREENS[k][1],sw*1.4,sw*.9,0,t.h*.72,t.d/2,0,.45)}
- if(t.h>60){add(cyl(.12,.12,7,6),M(C.ink),0,t.h+3.5,0,g);add(new THREE.SphereGeometry(.4,8,6),beaconM,0,t.h+7.1,0,g)}});
+const vmats=ADS.map(([s,c])=>{const ch=[...s];return signMat(tex(128,64+110*ch.length,(q,W,H)=>{q.fillStyle='#120e1e';q.fillRect(0,0,W,H);q.strokeStyle=c;q.shadowColor=c;q.shadowBlur=16;q.lineWidth=6;q.strokeRect(8,8,W-16,H-16);
+ q.fillStyle='#fff';q.font='700 86px '+JP;q.textAlign='center';q.textBaseline='middle';ch.forEach((x,i)=>q.fillText(x,W/2,32+110*(i+.5)))}))});
+const smats=SCREENS.map(([s,c,bg])=>signMat(tex(512,256,(q,W,H)=>{const gr=q.createLinearGradient(0,0,W,H);gr.addColorStop(0,bg);gr.addColorStop(1,'#120e1e');q.fillStyle=gr;q.fillRect(0,0,W,H);
+ q.strokeStyle=c;q.lineWidth=8;q.strokeRect(6,6,W-12,H-12);q.fillStyle=c;q.shadowColor=c;q.shadowBlur=24;let fs=54;q.font='700 54px Unbounded, Arial Black, sans-serif';q.textAlign='center';q.textBaseline='middle';
+ while(q.measureText(s).width>W-40&&fs>24){fs-=3;q.font='700 '+fs+'px Unbounded, Arial Black, sans-serif'}q.fillText(s,W/2,H/2)})));
+const beaconM=new THREE.MeshBasicMaterial({color:0xff3344});flash.push([beaconM,new THREE.Color(0x661118),new THREE.Color(0xff3344),0]);let nh=0;
+TW.forEach((t,i)=>{if(t.h<20)return;const g=G();onRoad(g,t.s,t.w,-.4,t.yaw);
+ if(i%3!==1){const k=i%ADS.length,len=[...ADS[k][0]].length,sh=2.2*len*.62+1,y=Math.min(t.h-sh/2-1,7+sh/2+(i%4)*3);const sg=new THREE.Mesh(new THREE.PlaneGeometry(2,sh),vmats[k]);
+  sg.position.set((i%2?1:-1)*(t.wd/2-1.4),y,t.dp/2+.25);g.add(sg);if(nh++<50)halo(g,ADS[k][1],5,sh*1.5,sg.position.x,y,t.dp/2,0,.6)}
+ if(i%4===2&&t.h>30){const k=i%SCREENS.length,sw=Math.min(t.wd*.85,9),sg=new THREE.Mesh(new THREE.PlaneGeometry(sw,sw*.5),smats[k]);sg.position.set(0,t.h*.72,t.dp/2+.3);g.add(sg);if(nh++<50)halo(g,SCREENS[k][1],sw*1.4,sw*.9,0,t.h*.72,t.dp/2,0,.45)}
+ if(t.h>55){add(cyl(.12,.12,7,6),M(C.ink),0,t.h+3.5,0,g);add(new THREE.SphereGeometry(.4,8,6),beaconM,0,t.h+7.1,0,g)}});
 
-// the central tower: a landmark you can see from anywhere on the ring
-{const g=G();cityG.add(g);const sh=new THREE.MeshStandardMaterial({color:0xdcd8e4,roughness:.5,metalness:.3});tintC(sh,'color',0xdcd8e4,0x3a3458);
- const plaza=new THREE.Mesh(new THREE.CircleGeometry(26,64).rotateX(-Math.PI/2),walkMat);plaza.position.y=.05;g.add(plaza);
- add(box(18,8,18),sh,0,4,0,g);let y=8;[[7,30],[5.6,30],[4.4,30],[3.2,30],[2,26]].forEach(([r,h],i)=>{add(cyl(r*.86,r,h,8),sh,0,y+h/2,0,g);y+=h});
- add(cyl(.25,.25,22,6),M(C.ink),0,y+11,0,g);const top=add(new THREE.SphereGeometry(1.2,14,10),new THREE.MeshBasicMaterial({color:0xffd23f}),0,y+22.5,0,g);halo(g,'#ffd23f',16,16,0,y+22.5,0,.25,.95);
- const rings=[];[[38,'#3bd5ff'],[68,'#ff4fb0'],[98,'#3bd5ff'],[126,'#ff4fb0']].forEach(([ry,c])=>{const r=new THREE.Mesh(new THREE.TorusGeometry(7.4-ry/30,.32,8,48),new THREE.MeshBasicMaterial({color:c}));tintC(r.material,'color',0xb8b4c4,c);r.rotation.x=Math.PI/2;r.position.y=ry;g.add(r);rings.push(r);halo(g,c,22,6,0,ry,0,0,.5)});
- const kt=tex(128,512,(q,W,H)=>{q.fillStyle='#120e1e';q.fillRect(0,0,W,H);q.strokeStyle='#ffd23f';q.shadowColor='#ffd23f';q.shadowBlur=18;q.lineWidth=6;q.strokeRect(8,8,W-16,H-16);q.fillStyle='#fff';q.font='700 96px '+JP;q.textAlign='center';q.textBaseline='middle';['中','央','塔'].forEach((c,i)=>q.fillText(c,W/2,100+i*150))});
- for(let k=0;k<4;k++){const s=new THREE.Mesh(new THREE.PlaneGeometry(3.4,13.6),signMat(kt));const a=k*Math.PI/2;s.position.set(Math.sin(a)*9.15,16,Math.cos(a)*9.15);s.rotation.y=a;g.add(s)}
- updaters.push((t)=>{rings.forEach((r,i)=>r.rotation.z=t*(i%2?.4:-.3))});ccol(0,0,10)}
-
-// street lamps along the outer sidewalk, with warm pools of light on the road at night
-{const N=60,pole=new THREE.InstancedMesh(cyl(.08,.11,4.4,6).translate(0,2.2,0),M(C.ink),N),arm=new THREE.InstancedMesh(box(.1,.1,2.4).translate(0,4.3,-1.1),M(C.ink),N);
- const hm=new THREE.MeshBasicMaterial({color:0xdddddd});tintC(hm,'color',0xd8d8d8,0xfff0d0);const head=new THREE.InstancedMesh(box(.7,.22,.5).translate(0,4.2,-2.2),hm,N);
- const poolM=new THREE.MeshBasicMaterial({map:glowT,color:0xffc890,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});glows.push([poolM,0,.55]);
- const pool=new THREE.InstancedMesh(new THREE.PlaneGeometry(8,8).rotateX(-Math.PI/2),poolM,N);const hp=[],o=new THREE.Object3D();
- for(let i=0;i<N;i++){const th=(i+.5)/N*Math.PI*2;if(spokes.some(s=>Math.abs(aw(th-s))*RR<7))continue;const[x,z]=ringXZ(th,RR+8.4);o.position.set(x,0,z);o.rotation.y=faceOut(th);o.updateMatrix();
-  pole.setMatrixAt(i,o.matrix);arm.setMatrixAt(i,o.matrix);head.setMatrixAt(i,o.matrix);const[px,pz]=ringXZ(th,RR+2.2);o.position.set(px,.07,pz);o.updateMatrix();pool.setMatrixAt(i,o.matrix);
-  const[hx,hz]=ringXZ(th,RR+6.2);hp.push(hx,4.1,hz);ccol(x,z,.3)}
+// street lamps along both sidewalks, with warm pools of light at night
+{const L=[],P2=[],hp=[];let k=0;for(let s=7;s<ROADLEN;s+=14){const sd=k++%2?1:-1,w=sd*8.4;if(nearPlate(roadU(s,w),.5)||offStreet(s,w,1)||GANTRY.some(g=>Math.abs(wrapS(s-g))<3))continue;
+  L.push([s,w,0,sd>0?Math.PI/2:-Math.PI/2]);P2.push([s,sd*2.4,.07,0]);const u=roadU(s,sd*6.2);hp.push(...u.multiplyScalar(surf(u).r+5.6).toArray());ccol(s,w,.3)}
+ inst(cyl(.09,.12,6,6).translate(0,3,0),M(C.ink),L);inst(box(.1,.1,2.4).translate(0,5.9,-1.1),M(C.ink),L);
+ const hm=new THREE.MeshBasicMaterial({color:0xdddddd});tintC(hm,'color',0xd8d8d8,0xfff0d0);inst(box(.7,.22,.5).translate(0,5.8,-2.2),hm,L);
+ const poolM=new THREE.MeshBasicMaterial({map:glowT,color:0xffc890,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});glows.push([poolM,0,.55]);inst(new THREE.PlaneGeometry(8,8).rotateX(-Math.PI/2),poolM,P2);
  const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(hp,3));
- const gm=new THREE.PointsMaterial({map:glowT,color:0xffd9a8,size:4,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});glows.push([gm,0,.9]);
- pole.castShadow=true;cityG.add(pole,arm,head,pool,new THREE.Points(hg,gm))}
+ const gm=new THREE.PointsMaterial({map:glowT,color:0xffd9a8,size:4,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});glows.push([gm,0,.9]);planet.add(new THREE.Points(hg,gm))}
 
-// sakura forest beyond the outer sidewalk, out to the edge of the city
-{const trees=[];const ok=(x,z)=>{const r=Math.hypot(x,z);if(r<RR+15||r>CITY-4)return false;const th=thOf(x,z);for(const s of spokes)if(Math.abs(aw(th-s))*r<4.5)return false;for(const t of trees)if(Math.abs(t.x-x)<4&&Math.abs(t.z-z)<4)return false;return true};
- for(let i=0;i<20000&&trees.length<(innerWidth<700?260:460);i++){const th=rnd()*Math.PI*2,r=RR+15+Math.sqrt(rnd())*(CITY-RR-19),[x,z]=ringXZ(th,r);if(ok(x,z))trees.push({x,z,s:.8+rnd()*.7,r:rnd()*6.283})}
+// sakura: groves past the city and toward the poles, plus a few by the plates
+{const trees=[];const ok=(s,w)=>{if(Math.abs(w)<10||offStreet(s,w,2))return false;const u=roadU(s,w);if(nearPlate(u,2))return false;
+  for(const t of TW)if(Math.abs(wrapS(s-t.s))<t.wd/2+2.5&&Math.abs(w-t.w)<t.dp/2+2.5)return false;for(const t of STALL)if(Math.abs(wrapS(s-t[0]))<t[2]+2&&Math.abs(w-t[1])<t[2]+2)return false;
+  for(const t of trees)if(Math.abs(wrapS(s-t.s))<3.6&&Math.abs(w-t.w)<3.6)return false;return true};
+ const max=innerWidth<700?280:520;for(let i=0;i<40000&&trees.length<max;i++){const s=rnd()*ROADLEN,w=(rnd()<.5?-1:1)*(10+Math.pow(rnd(),.7)*(RP*1.45-10));if(ok(s,w))trees.push({s,w,sc:.8+rnd()*.7,r:rnd()*6.283})}
  const n=trees.length,BL=[[0,2.75,0,1.25],[.85,2.35,.3,.95],[-.8,2.45,-.35,1],[.15,3.25,-.55,.85],[.25,2.25,.85,.8]];
  const trunk=new THREE.InstancedMesh(cyl(.17,.3,2.5,6).translate(0,1.25,0),M(0x3a2a30),n);
  const blM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,flatShading:true,emissive:0xff4f9e,emissiveIntensity:0});tint.push([blM,'emissiveIntensity',0,.28]);
  const bl=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),blM,n*BL.length);
  const petM=new THREE.MeshBasicMaterial({color:0xf7bfd3,transparent:true,opacity:.6,depthWrite:false});tintC(petM,'color',0xf7bfd3,0x8a3a7a);
  const pet=new THREE.InstancedMesh(new THREE.CircleGeometry(2.4,18).rotateX(-Math.PI/2),petM,n);
- const PINK=[0xffc2d6,0xff9fc0,0xfbd3e0,0xff86b0].map(c=>new THREE.Color(c));
- const m=new THREE.Matrix4(),q=new THREE.Quaternion(),q0=new THREE.Quaternion(),o=new THREE.Matrix4(),v=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);let k=0;
- trees.forEach((t,i)=>{q.setFromAxisAngle(UP,t.r);m.compose(v.set(t.x,0,t.z),q,new THREE.Vector3(t.s,t.s,t.s));trunk.setMatrixAt(i,m);o.compose(new THREE.Vector3(t.x,.04,t.z),q0,one);pet.setMatrixAt(i,o);
-  for(const[x,y,z,r]of BL){o.compose(v.set(x,y,z),q0,new THREE.Vector3(r,r*.82,r));bl.setMatrixAt(k,m.clone().multiply(o));bl.setColorAt(k,PINK[(k*7+i)%4]);k++}
-  ccol(t.x,t.z,.5*t.s)});
- trunk.castShadow=bl.castShadow=true;pet.renderOrder=1;cityG.add(trunk,bl,pet)}
+ const PINK=[0xffc2d6,0xff9fc0,0xfbd3e0,0xff86b0].map(c=>new THREE.Color(c));const o=new THREE.Object3D(),lm=new THREE.Matrix4(),one=new THREE.Vector3(1,1,1),q0=new THREE.Quaternion(),v=new THREE.Vector3();let k=0;
+ trees.forEach((t,i)=>{o.position.set(0,0,0);o.quaternion.identity();onRoad(o,t.s,t.w,-.05,t.r);planet.remove(o);o.scale.setScalar(t.sc);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);
+  o.scale.setScalar(1);o.translateY(.09);o.updateMatrix();pet.setMatrixAt(i,o.matrix);o.translateY(-.09);o.scale.setScalar(t.sc);o.updateMatrix();
+  for(const[x,y,z,r]of BL){lm.compose(v.set(x,y,z),q0,new THREE.Vector3(r,r*.82,r));bl.setMatrixAt(k,o.matrix.clone().multiply(lm));bl.setColorAt(k,PINK[(k*7+i)%4]);k++}
+  ccol(t.s,t.w,.5*t.sc)});
+ trunk.castShadow=bl.castShadow=true;pet.renderOrder=1;planet.add(trunk,bl,pet)}
 
 // bloom at night (desktop only): the neon actually glows
 if(THREE.EffectComposer&&THREE.UnrealBloomPass&&innerWidth>=700){try{BLOOM=new THREE.EffectComposer(renderer);BLOOM.addPass(new THREE.RenderPass(scene,camera));
@@ -1797,24 +1822,25 @@ let zoom=1;canvas.addEventListener('wheel',e=>{zoom=Math.min(1.6,Math.max(.6,zoo
 /* sim */
 let zk=1;const clock=new THREE.Clock();const camPos=new THREE.Vector3(0,30,40),look=new THREE.Vector3();
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const wrapS=d=>{d%=ROADLEN;if(d>ROADLEN/2)d-=ROADLEN;if(d<-ROADLEN/2)d+=ROADLEN;return d};
 let knocked=0,lastStat='';
 const _ax=new THREE.Vector3(),_m1=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_x=new THREE.Vector3(),_fw=new THREE.Vector3(),_Fw=new THREE.Vector3();
 // slide the rover over the sphere along a planet-local tangent direction
 function moveAlong(dir,dist){if(!dist)return;_ax.crossVectors(V.u,dir);if(_ax.lengthSq()<1e-10)return;_ax.normalize();const a=dist/RP*(dir.length()>0?1:0);
  V.u.applyAxisAngle(_ax,a).normalize();V.f.applyAxisAngle(_ax,a);V.f.addScaledVector(V.u,-V.f.dot(V.u)).normalize()}
-const zoneDist=z=>{const[px,pz]=flatXZ(V.u),a=charts[z.id].anchor.position;return Math.hypot(px-a.x,pz-a.z)};
+const zoneDist=z=>Math.acos(Math.max(-1,Math.min(1,V.u.dot(charts[z.id].n))))*RP;
 let regionNow=null;
 // place the planet so the ground under the rover is level at the origin and faces V.h
-function xform(dt){const s=surf(V.u);const N=s.f?s.f.n:V.u;if(dt)V.ns.lerp(N,Math.min(1,dt*7)).normalize();else if(!V.ns.lengthSq())V.ns.copy(N);
+function xform(dt){const s=surf(V.u);const N=s.f?s.f.n:V.u;if(dt&&V.ns.dot(N)>.5)V.ns.lerp(N,Math.min(1,dt*7)).normalize();else V.ns.copy(N);
  _fw.copy(V.f).addScaledVector(V.ns,-V.f.dot(V.ns)).normalize();_x.crossVectors(V.ns,_fw);_m1.makeBasis(_x,V.ns,_fw).transpose();
  _Fw.set(Math.sin(V.h),0,Math.cos(V.h));_x.crossVectors(UP,_Fw);_m2.makeBasis(_x,UP,_Fw).multiply(_m1);
  planet.quaternion.setFromRotationMatrix(_m2);planet.position.copy(V.u).multiplyScalar(-s.r).applyQuaternion(planet.quaternion);planet.updateMatrix();planet.updateMatrixWorld(true);
  // rover in the nearest station chart, for the station code (cubes, football, pond…)
  let best=null,bd=-2;for(const z of Z){const c=charts[z.id],k=V.u.dot(c.n);if(k>bd){bd=k;best=c}}V.ch=best;
  if(Math.acos(Math.min(1,bd))*RP<best.pr+3){const p=V.u.clone().multiplyScalar(s.r);[S.x,S.z]=toChart(best,p);S.h=Math.atan2(V.f.dot(best.F.X),V.f.dot(best.F.Z))}else{S.x=S.z=1e5}
- // HUD chip: the district (and sub-area) you're in, or downtown / the forest
- const[qx,qz]=flatXZ(V.u),qr=Math.hypot(qx,qz),onPlate=Math.acos(Math.min(1,bd))*RP<best.pr+4;
- const lbl=onPlate||Math.abs(qr-RR)<12?best.region.name+(best.sub?' · '+best.sub:''):qr<RR?'Downtown':'Sakura forest';
+ // HUD chip: the district (and sub-area) you're in, or the city / forest off the road
+ const[,qw]=roadSW(V.u),onPlate=Math.acos(Math.min(1,bd))*RP<best.pr+4;
+ const lbl=onPlate||Math.abs(qw)<12?best.region.name+(best.sub?' · '+best.sub:''):Math.abs(qw)<RP*.75?'Neon city':'Sakura forest';
  if(lbl!==regionNow){regionNow=lbl;const e=$('#region');e.textContent=lbl;e.classList.add('on')}}
 function step(dt,t){
  // input: one screen-space direction (x right, y up) from keys, joystick and gamepad; the pilot turns to face it
@@ -1822,10 +1848,10 @@ function step(dt,t){
  let mx=0,my=0;
  if(started){mx=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0)+J.x+GP.x;my=(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0)+J.y+GP.y}
  let mag=Math.min(1,Math.hypot(mx,my)),want=mag>.12?Math.atan2(mx,-my):null;if(want===null)mag=0;
- if(auto){const[px,pz]=flatXZ(V.u),tx=auto.p.x,tz=auto.p.z,d=Math.hypot(tx-px,tz-pz);
-  // far away: follow the ring road (aim a little ahead along it) instead of cutting through downtown
-  let wx=tx,wz=tz;const dth=wrap(thOf(tx,tz)-thOf(px,pz));if(d>30&&Math.abs(dth)*RR>34){[wx,wz]=ringXZ(thOf(px,pz)+Math.sign(dth)*Math.min(Math.abs(dth),.2),RR)}
-  const tw=cityPt(wx,wz).applyMatrix4(planet.matrix);
+ if(auto){const[ps,pw]=roadSW(V.u),[ts,tw0]=roadSW(auto.p.clone().normalize()),d=Math.acos(Math.max(-1,Math.min(1,V.u.dot(auto.p.clone().normalize()))))*RP;
+  // far away: walk along the main road (aim a little way up or down it) instead of cutting across the city
+  const ds=wrapS(ts-ps);let wp=auto.p;if(Math.abs(ds)>26)wp=roadU(ps+Math.sign(ds)*Math.min(Math.abs(ds),20),Math.abs(pw)>9?pw*.4:0).multiplyScalar(RP);
+  const tw=wp.clone().applyMatrix4(planet.matrix);
   want=Math.atan2(tw.x,tw.z);mag=d>60?2.3:d>3?1:Math.max(.3,d/3); // fast travel while the target is far
   if(rev>0){rev-=dt;want+=Math.PI/2}   // stuck: sidestep for a moment
   if(S.v<1.2&&rev<=0){stuck+=dt;if(stuck>.9){rev=.6;stuck=0}}else stuck=0;
@@ -1841,14 +1867,13 @@ function step(dt,t){
  const acc=(P1.boost?60:38)*(P1.air?.5:1);S.v=S.v<tv?Math.min(tv,S.v+acc*dt):Math.max(tv,S.v-(P1.air?8:30)*dt);
  moveAlong(V.f,S.v*dt);xform(dt);
  // colliders, checked in screen space around the rover (which sits at the origin)
- let hit=false;const cw=new THREE.Vector3(),[qx,qz]=flatXZ(V.u);
- for(const c of colliders){if(Math.abs(c.p.x-qx)>c.r+5||Math.abs(c.p.z-qz)>c.r+5)continue;cw.copy(c.p).applyMatrix4(planet.matrix);if(Math.abs(cw.y)>4)continue;const d=Math.hypot(cw.x,cw.z),m=c.r+1.5;
+ let hit=false;const cw=new THREE.Vector3(),cn=Math.cos(14/RP);
+ for(const c of colliders){if(c.un.dot(V.u)<cn)continue;cw.copy(c.p).applyMatrix4(planet.matrix);if(Math.abs(cw.y)>4)continue;const d=Math.hypot(cw.x,cw.z),m=c.r+1.5;
   if(d<m&&d>0){const push=new THREE.Vector3(-cw.x/d,0,-cw.z/d).applyQuaternion(planet.quaternion.clone().invert());moveAlong(push,m-d);hit=true}}
  if(hit){S.v*=.55;xform(0)}
- // the city edge
- {const[ex,ez]=flatXZ(V.u),er=Math.hypot(ex,ez),lim=CITY-6;if(er>lim){moveAlong(new THREE.Vector3(-ex/er,0,-ez/er),er-lim);S.v*=.5;xform(0)}}
- // re-align slowly so the city centre stays ahead (the camera always looks in across the ring)
- if(started){const[ex,ez]=flatXZ(V.u);if(Math.hypot(ex,ez)>28){const hw=cityPt(0,0).applyMatrix4(planet.matrix);const az=wrap(Math.atan2(hw.x,hw.z)-Math.PI);const k=Math.min(1,Math.abs(S.v)/5)*(reduce?.3:1);V.h-=Math.max(-.4*dt,Math.min(.4*dt,az*.9*dt))*k}}
+ // re-align slowly so the road ahead stays straight up the screen (the camera looks along the road)
+ if(started){const a=roadSW(V.u)[0]/RP,fw=new THREE.Vector3(0,-Math.sin(a),-Math.cos(a)).transformDirection(planet.matrix);const az=wrap(Math.atan2(fw.x,fw.z)-Math.PI);
+  const k=(.35+.65*Math.min(1,Math.abs(S.v)/5))*(reduce?.3:1);V.h-=Math.max(-.6*dt,Math.min(.6*dt,az*1.2*dt))*k}
  S.odo+=Math.abs(S.v)*dt;
  // jump: Space / Jump / A, with a little coyote time; holding boost in the air floats (lower gravity, costs energy)
  P1.coyote=P1.air?P1.coyote-dt:.1;
@@ -1937,10 +1962,10 @@ function frame(){
  zk+=(((cur&&cur.id==='square')?1.55:1)-zk)*Math.min(1,dt*2);const port=camera.aspect<1?1.45:1,k=zoom*port*zk*(1+.08*P1.ba);
  const fv=38+6*P1.ba;if(Math.abs(camera.fov-fv)>.01){camera.fov=fv;camera.updateProjectionMatrix()}
  const la=Math.max(-4,Math.min(9,S.v*.4));const shift=(cur&&innerWidth>760?6.5*k:0)*Math.min(1,innerWidth/1100);const target=new THREE.Vector3(Math.sin(V.h)*la+shift,P1.y*.3,Math.cos(V.h)*la);
- const desired=new THREE.Vector3(target.x,11*k+1.5+P1.y*.3,target.z+25*k);
+ const desired=new THREE.Vector3(target.x,9.5*k+1.5+P1.y*.3,target.z+23*k);
  if(!started){desired.set(Math.sin(t*.12)*20*k,17*k,Math.cos(t*.12)*22*k)}
  camPos.lerp(desired,Math.min(1,dt*(started?3:1.2)));look.lerp(target,Math.min(1,dt*5));
- camera.position.copy(camPos);if(P1.shake>0){camera.position.x+=(Math.random()-.5)*.24;camera.position.y+=(Math.random()-.5)*.24}camera.lookAt(look.x,look.y+3.4,look.z-(started?1:0));
+ camera.position.copy(camPos);if(P1.shake>0){camera.position.x+=(Math.random()-.5)*.24;camera.position.y+=(Math.random()-.5)*.24}camera.lookAt(look.x,look.y+4.2,look.z-(started?1:0));
  sun.position.set(18,42,16);sun.target.position.set(0,0,0);
  if(BLOOM&&tod>.04){bloomP.strength=.75*tod;BLOOM.render()}else renderer.render(scene,camera);requestAnimationFrame(frame);
 }

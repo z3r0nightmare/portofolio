@@ -1,86 +1,62 @@
-# World design: Ring Road City
+# World design: Road Planet
 
-Status: **chosen by the owner** (2026-12-01) and built in `index.html`. It replaces the Pocket Planet (2026-11-29), which made people roam, get lost and end up back at the start. The owner picked Ring Road City from three main-road layouts: Neon Boulevard, Ring Road City and Highway Planet.
+Status: **owner's direction** (2026-12-01) and built in `index.html`. The owner wanted a round planet you walk forward across on one straight road, with bullet trains passing overhead and flying cars in the sky. This replaces:
+- the Ring Road City (a misread of "round");
+- the original Pocket Planet, where there was no road, so people roamed and got lost.
 
 ## The idea in one paragraph
 
-A round neon city at night, or a clean pale city by day, with **one ring road** through it. Every project station lines the **inner side of the road in a fixed order**, so following the road shows the whole portfolio as chapters: **Gate → Projects → Wins + career → Creator + life → Contact**, then back to the Gate. A signboard at every boundary tells you where you are and what comes next. Inside the ring is **downtown**: skyscrapers with lit windows, kanji signs and ad screens, around a tall **central tower** you can always see. Side streets at each district boundary lead in past **ramen stalls** and vending machines. Outside the ring is a **sakura forest** out to the city edge. The camera always looks in across the road toward the centre, so the skyline frames every shot and you can't lose your bearings.
+A small neon planet with **one straight main road round its equator**. You walk **forward, up the screen**, and the road curves away over the horizon ahead, so stations, gantries and skyscrapers rise into view as you go. Every project lines the road in a fixed order, alternating left and right: **Gate → Projects (Robots, Electronics, Harbour, Lab) → Wins + career → Creator + life → Contact**. Keep walking and you come back to the Gate. Overhead **gantries** say what's ahead. A **maglev** runs above the road with bullet trains on it, a second sky train crosses on a tilted orbit, and **flying cars** stream past in sky lanes. Skyscrapers, ramen stalls and side streets line the road, and past the city there's sakura forest toward the poles. Mount Fuji, the sun and the moon sit on the horizon ahead.
 
-## Map
+## Layout (in code)
 
-![City map](world-map.svg)
-
-Angles are measured from 12 o'clock (the Gate). The road runs **left to right on screen**: hold right (D or →) and the camera turns with the ring, so one key takes you round the whole city.
-
-| District | id | Stations, in road order | Sub-areas (each gets a signboard) |
-|---|---|---|---|
-| Gate | `gate` | `start` (calibration cubes, name label) | |
-| Projects | `projects` | `quad`, `arm`, `line`, `door`, `ditto`, `kbd`, `gyan`, `wip` (+ "Now building" billboard), `boat`, `qdd`, `bearing`, `lab`, `vision` | Robots (quad …), Electronics (ditto …), Harbour (boat), Lab (qdd …) |
-| Wins + career | `career` | `work` (experience boards), `wins` (podium) | |
-| Creator + life | `life` | `square` (Build Square billboards), `creator` (@secr0ti phone), `life` (flute, football) | |
-| Contact | `contact` | `contact` (mailbox) | |
-
-## Layout rules (in code)
-
-- `REGIONS` in `index.html` holds the districts in road order. `st` lists the zone ids in the order they line the road, and `sub` names the zones that start a sub-area. **To move a station, change its place in `st`.** Nothing else needs to change.
-- Ring road radius `RR = 150`, road width 11, sidewalks 2 on each side. The city edge is `CITY = 285` and you can't walk past it.
-- Stations are spaced automatically. Each station's plate radius comes from its own meshes and label, and the plate sits just inside the inner sidewalk. Neighbours get 4 units of gap, sub-areas 12 and districts 34, and the leftover angle is shared between the district gaps. The console warns if the stations no longer fit (`ring road too short`) and logs `plates overlap a b n` if two plates touch.
-- Each station chart faces out of the city (+z toward the camera), so ground labels read correctly. Station code is unchanged: it still builds at `P(id)` in flat coordinates.
-- Parts built more than 20 units from their station (the "Now building" billboard) get a satellite plate just inside their host's plate.
-- The world is still the sphere-and-chart system from the planet, with `RP = 40000`. At that radius the city is flat. One facet, the city plane, covers it, so `surf()`, the colliders and the pilot code all keep working.
+- `REGIONS` lists the districts in road order. `st` is the order the zones line the road, and `sub` names the zones that start a sub-area (each gets its own gantry). **To move a station, change its place in `st`.**
+- Road coordinates: `s` is the distance along the road (forward = up the screen), and `w` is the sideways offset (+ = right). `roadU(s, w)` gives the planet-local point, `roadF(s, w)` the frame (+y up, +z back down the road, toward the camera, +x right), and `onRoad(obj, s, w, lift, yaw)` places an object.
+- Stations alternate sides at `w = ±(7.6 + plate radius)`. Spacing is automatic:
+  - at least 8 between neighbours;
+  - 4 between plates on the same side;
+  - 16 extra gap before a sub-area and 34 before a district.
+- **The planet's size comes from the layout:** `RP = road length / 2π` (about 90 today, a 568-unit road), so the road wraps round exactly once. Adding a station makes the planet a little bigger.
+- Station plates are flat facets sliced into the sphere, as before. Their radius comes from the station's own meshes and label. Station code is unchanged: it still builds at `P(id)` in flat coordinates. Parts built more than 20 units away get a satellite plate beside their host.
+- The console logs `plates overlap a b n` if two plates touch.
 
 ## Navigation
 
-- **The camera looks inward.** It sits low and behind the pilot, toward the outside of the ring, looking at the centre. It slowly re-aligns while you move (not within 28 units of the centre), so the central tower stays ahead.
-- **Signboards** stand on the inner sidewalk at every district and sub-area boundary, facing the road. Each shows `◀ previous`, then the next district or sub-area in big type with its kanji (入口 Gate, 工房 Projects, 経歴 Wins + career, 劇場 Creator + life, 郵便 Contact), and at district boundaries "▲ Downtown ▼ Sakura forest". District boards have a scrolling ticker. Their neon frame flashes, and at night they glow and throw a coloured streak across the wet road.
-- **District chip** in the HUD: the district and sub-area ("Projects · Electronics"), or "Downtown" / "Sakura forest" when you leave the road.
-- **Places menu:** grouped by district in road order. Tapping a district goes to its first station. The autopilot **follows the ring road** (it aims a little way along the road, taking the shorter direction) instead of cutting through downtown, and travels at about 2.3× walking speed while the target is far away.
-- **Home** (the brand button) and `R` reset take you to the Gate.
+- **Camera:** low, behind the pilot, looking up the road. It re-aligns slowly so the road ahead always points straight up the screen, so holding Up (W / ↑) walks the whole planet. The planet's curve gives a real horizon with sky above it.
+- **Gantries** over the road at every district and sub-area boundary. Each shows "▲ next" in big type with its kanji (入口 Gate, 工房 Projects, 経歴 Wins + career, 劇場 Creator + life, 郵便 Contact) and "▼ behind: previous". District gantries also show "◀ City · Ramen street ▶" and a scrolling ticker. Their neon frame flashes, and at night they glow and throw a coloured streak down the wet road.
+- **District chip:** the district and sub-area, or "Neon city" / "Sakura forest" off the road.
+- **Places menu:** grouped by district. The autopilot walks along the main road the shorter way (aiming a little way up or down it) instead of cutting across the city, and travels at about 2.3× walking speed when the target is far away.
 
-## Districts
+## Off the road
 
-### Gate (12 o'clock)
-- `start` plate with the name label, "Walk into the rings" and the calibration cubes. You spawn here facing the centre.
-- **Ideas for its area session:** a neon torii-style arch over the road, the 入口 kanji in lights, a "you are here" city map board.
+- **Side streets** branch left and right at every district gantry, each with a zebra crossing, three ramen stalls (ラーメン noren, red lanterns, stools, steam) and a vending machine.
+- **Skyscrapers** form one merged mesh. Low shops sit next to the road and towers get taller further out, with tiled windows: pale blue glass by day, random warm, cyan, pink or violet lit windows at night. The taller ones carry vertical kanji signs, ad screens and blinking beacons. All copy is invented, with no real brands.
+- **Street lamps** alternate along both sidewalks, with warm pools of light at night.
+- **Sakura forest** past the city toward the poles (about 520 trees, 280 on phones).
 
-### Projects (about 1 to 6 o'clock)
-- Four sub-areas: Robots (crawler, agri arm, competition bots, door retrofit), Electronics (Ditto, keyboard, Gyanbox, In the making with the "Now building" billboard), Harbour (airboat pond), Lab (QDD, bearing twin, simulation lab, vision).
-- **Ideas:** a small canal under a bridge for the Harbour, sub-area colours on the sidewalk, workshop shutters with neon on the inner buildings.
+## Trains and flying cars
 
-### Wins + career
-- Experience boards (2025 → 2026) and the wins podium.
-- **Ideas:** a trophy-shop facade, a timeline painted along the sidewalk.
-
-### Creator + life
-- Build Square (the largest plate, about 25 radius; the camera pulls back there), the @secr0ti phone, then the park with the flute and the football goal.
-- **Ideas:** a live-stage canopy over Build Square, cherry trees around the park plate.
-
-### Contact (about 11 o'clock)
-- The mailbox, just before the road returns to the Gate.
-- **Ideas:** a post-office kiosk, a "Say hi" neon sign.
-
-## Downtown, side streets and forest
-
-- **Side streets:** at every district boundary a 10-wide street runs into downtown, and a 4-wide path runs out into the forest. Each street has three ramen stalls (noren curtain ラーメン, red lanterns, stools, rising steam) and a glowing vending machine. Zebra crossings mark where they meet the ring.
-- **Downtown towers:** one merged mesh with tiled window textures. By day the glass is pale blue; at night random windows light up warm white, cyan, pink or violet. Towers get taller toward the centre, and the ones near the road stay low (6–15) so they don't wall off the view. Taller towers carry vertical kanji signs (ラーメン, 電脳, 24H, 回路, 歯車, ネオン, 工房, 秋葉, 書店, カラオケ), ad screens (SERVO SALE, PLA 1.75, BUILD · PRINT · REPEAT, MECH WORKS, NIGHT MARKET, LEARN BUILD) and red blinking beacons. All of the ad copy is invented: no real brands.
-- **Central tower:** a tapered tower about 150 tall at the centre, with rotating cyan and pink neon rings, 中央塔 signs and a yellow beacon on top. It's the city's compass.
-- **Street lamps** along the outer sidewalk, kept low so they don't block the camera, cast warm pools of light on the road at night.
-- **Sakura forest** fills the ring from just outside the road to the city edge (about 460 trees, 260 on phones), with petal patches and falling petals.
+- **Maglev:** a beam 16 above the road on portal frames (the gantries plus extra frames wherever both sides are clear of plates), with a cyan underglow. Two bullet trains run on it in opposite directions: pink (6 cars) and yellow (5 cars), about 17–19 s per lap.
+- **Sky train:** a cyan 5-car train on an orbit tilted about 24° off the road, 34 above the ground, crossing over the road twice per lap.
+- **Flying cars:** 30 (18 on phones) in six sky lanes tilted slightly off the road's plane, at 16–32 above the ground, in convoys. They have white headlights, red tail lights and coloured neon underglow.
 
 ## Look: day and night
 
-- **Two modes.** Day is the light theme and night is the dark theme. The OS picks the first one and the sun / moon HUD button switches. `applyTod(n)` blends every colour over about 2 s, and `tint` / `glows` list what changes. Register a new mesh with `tintC(material, 'color', dayHex, nightHex)`.
-- **Day stays clean:** pale towers with blue glass, a pale ground, white plates with pink rims, signs dimmed.
-- **Night is bright neon, not just dark:** lit windows, glowing signs and screens, a glossy wet road with coloured streaks, a cyan grid and pink rims on the plates, lamp pools, glowing blossoms, a violet hemisphere light, and **bloom** (UnrealBloomPass from the three r128 examples, desktop only, off by day).
-- The sky gradient, stars, moon, sun and the Mount Fuji backdrop are still there. With the lower camera they show only above the skyline.
+- Day is the light theme and night is the dark theme. The OS picks the first one and the sun / moon button switches. `applyTod(n)` blends everything over about 2 s, with `tint` / `glows`. Register new meshes with `tintC(material, 'color', dayHex, nightHex)`.
+- **Day stays clean:** pale towers, blue glass, a pale ground, a grey road, dimmed signs, Fuji and the sun ahead.
+- **Night is bright neon:** lit windows, glowing signs, screens and lanterns, a glossy wet road with coloured streaks, a cyan grid and pink rims on the plates, glowing blossoms, the moon and stars, and **bloom** on desktop.
 - Projects keep the owner's real filament colours. The HUD and cards stay black-and-white glass.
 
 ## Mobile and fallbacks
 
-- Same joystick and buttons from the player session. Portrait pulls the camera back. Phones get fewer trees and no bloom.
-- Page view and the WebGL fallback are unchanged; they're built from `group`, not position.
+- Same joystick and buttons from the player session, and portrait pulls the camera back. Phones get a lighter planet mesh, fewer trees and cars, and no bloom.
+- Page view and the WebGL fallback are unchanged.
 
-## Open questions
+## Ideas for per-district sessions
 
-- Long trips are still 10–15 s even at autopilot speed. A tram from Contact back to the Gate (or across downtown) could help.
-- Per-district polish is listed under each district above.
+- **Gate:** a neon torii over the road, the name in lights.
+- **Projects:** a canal under a bridge at the Harbour, workshop shutters with neon.
+- **Wins + career:** a trophy-shop facade.
+- **Creator + life:** a stage canopy over Build Square, cherry trees around the park.
+- **Contact:** a post-office kiosk, a "Say hi" sign.
+- **Everywhere:** a train station platform under the maglev at the Gate ("fast travel by train").
